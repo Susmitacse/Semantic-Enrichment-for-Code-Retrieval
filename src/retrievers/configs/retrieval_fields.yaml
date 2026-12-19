@@ -1,0 +1,194 @@
+{
+  "apps": {
+    "metadata": {
+      "include": {
+        "what_it_does.high_level": "High Level Implementation",
+        "what_it_does.implementation_level": "Implementation Details",
+        "what_it_does.algorithm_level": "Algorithmic Description",
+       "input_output.input_format": "Input Format",
+        "input_output.output_format": "Output Format",
+        "input_output.examples": "Sample Input Output Examples",
+        "query_variants": "Possible Search Queries"
+      },
+      "exclude": []
+    },
+    "tags": {
+      "include": {
+        "algorithm_tags": "Algorithm Tags",
+        "concept_tags": "Concept Tags",
+        "api_tags": "API Tags",
+        "operation_tags": "Operation Tags",
+        "data_structure_tags": "Data Structure Tags",
+        "software_tags": "Software Tags",
+        "error_tags": "Error Tags",
+        "library_framework_tags": "Library/Framework Tags"
+      },
+      "exclude": []
+    },
+    "field_groups": {
+      "what_it_does": {
+        "what_it_does.high_level": "High Level Implementation",
+        "what_it_does.implementation_level": "Implementation Details",
+        "what_it_does.algorithm_level": "Algorithmic Description"
+      },
+      "input_output": {
+        "input_output.input_format": "Input Format",
+        "input_output.output_format": "Output Format",
+        "input_output.examples": "Sample Input Output Examples"
+      },
+      "query_variants": {
+        "query_variants": "Possible Search Queries"
+      },
+      "tags": {
+        "algorithm_tags": "Algorithm Tags",
+        "concept_tags": "Concept Tags",
+        "api_tags": "API Tags",
+        "operation_tags": "Operation Tags",
+        "data_structure_tags": "Data Structure Tags",
+        "software_tags": "Software Tags",
+        "error_tags": "Error Tags",
+        "library_framework_tags": "Library/Framework Tags"
+      }
+    }
+  },
+  "codetrans-dl": {
+    "metadata": {
+      "include": {
+        "what_it_does.high_level": "High Level Code Behavior",
+        "what_it_does.implementation_level": "Implementation Details",
+        "what_it_does.algorithm_level": "Algorithmic Description"
+      },
+      "exclude": []
+    },
+    "tags": {
+      "include": {
+        "algorithm_tags": "Algorithm Tags",
+        "concept_tags": "Concept Tags",
+        "api_tags": "API Tags",
+        "operation_tags": "Operation Tags",
+        "data_structure_tags": "Data Structure Tags",
+        "software_tags": "Software Tags",
+        "library_framework_tags": "Library/Framework Tags"
+      },
+      "exclude": []
+    }
+  },
+  "synthetic-text2sql": {
+    "metadata": {
+      "include": {
+        "what_it_does.high_level": "High Level Query Intent",
+        "what_it_does.sql_logic": "SQL Logic",
+        "what_it_does.result_description": "Result Description",
+        "database_elements.tables": "Database Tables",
+        "database_elements.columns": "Database Columns",
+        "query_variants": "Possible Search Queries"
+      },
+      "exclude": []
+    },
+    "tags": {
+      "include": {
+        "sql_operation_tags": "SQL Operation Tags",
+        "concept_tags": "Concept Tags"
+      },
+      "exclude": []
+    },
+    "field_groups": {
+      "what_it_does": {
+        "what_it_does.high_level": "High Level Query Intent",
+        "what_it_does.sql_logic": "SQL Logic",
+        "what_it_does.result_description": "Result Description"
+      },
+      "query_variants": {
+        "query_variants": "Possible Search Queries"
+      },
+      "database_elements": {
+        "database_elements.tables": "Database Tables",
+        "database_elements.columns": "Database Columns"
+      },
+      "operation_tags": {
+        "sql_operation_tags": "SQL Operation Tags",
+        "concept_tags": "Concept Tags"
+      }
+    }
+  },
+  "stackoverflow-qa": {
+    "metadata": {
+      "include": {
+        "what_it_does.high_level": "High Level Answer Intent",
+        "what_it_does.implementation_level": "Implementation Details",
+        "what_it_does.algorithm_level": "Algorithmic Description",
+        "error_description": "Error Description",
+        "solution_description": "Solution Description",
+        "query_variants": "Possible Search Queries"
+      },
+      "exclude": []
+    },
+    "tags": {
+      "include": {
+        "api_tags": "API Tags",
+        "software_tags": "Software Tags",
+        "library_framework_tags": "Library/Framework Tags",
+        "error_tags": "Error Tags",
+        "concept_tags": "Concept Tags",
+        "operation_tags": "Operation Tags",
+        "data_structure_tags": "Data Structure Tags",
+        "algorithm_tags": "Algorithm Tags"
+      },
+      "exclude": []
+    }
+  },
+  "codefeedback-st": {
+    "metadata": {
+      "include": {
+        "what_it_does.high_level": "High Level Feedback Intent",
+        "what_it_does.implementation_level": "Implementation-Level Feedback",
+        "what_it_does.algorithm_level": "Algorithmic Feedback",
+        "feedback_summary": "Feedback Summary",
+        "error_description": "Error Description",
+        "fix_description": "Fix Description",
+        "query_variants": "Possible Search Queries"
+      },
+      "exclude": []
+    },
+    "tags": {
+      "include": {
+        "algorithm_tags": "Algorithm Tags",
+        "concept_tags": "Concept Tags",
+        "api_tags": "API Tags",
+        "operation_tags": "Operation Tags",
+        "data_structure_tags": "Data Structure Tags",
+        "software_tags": "Software Tags",
+        "error_tags": "Error Tags",
+        "library_framework_tags": "Library/Framework Tags"
+      },
+      "exclude": []
+    }
+  },
+  "codefeedback-mt": {
+    "metadata": {
+      "include": {
+        "what_it_does.high_level": "High Level Feedback Intent",
+        "what_it_does.implementation_level": "Implementation-Level Feedback",
+        "what_it_does.algorithm_level": "Algorithmic Feedback",
+        "feedback_summary": "Feedback Summary",
+        "error_description": "Error Description",
+        "fix_description": "Fix Description",
+        "query_variants": "Possible Search Queries"
+      },
+      "exclude": []
+    },
+    "tags": {
+      "include": {
+        "algorithm_tags": "Algorithm Tags",
+        "concept_tags": "Concept Tags",
+        "api_tags": "API Tags",
+        "operation_tags": "Operation Tags",
+        "data_structure_tags": "Data Structure Tags",
+        "software_tags": "Software Tags",
+        "error_tags": "Error Tags",
+        "library_framework_tags": "Library/Framework Tags"
+      },
+      "exclude": []
+    }
+  }
+}

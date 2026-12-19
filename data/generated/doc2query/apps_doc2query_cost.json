@@ -1,0 +1,40 @@
+{
+  "summary": {
+    "name": "doc2query:apps",
+    "n_calls": 2,
+    "n_calls_with_usage_data": 2,
+    "n_calls_missing_usage_data": 0,
+    "total_prompt_tokens": 39633,
+    "total_completion_tokens": 335,
+    "total_tokens": 39968,
+    "total_wall_clock_seconds": 32.5081,
+    "avg_seconds_per_call": 16.254,
+    "by_tag": {
+      "doc2query": {
+        "n_calls": 2,
+        "prompt_tokens": 39633,
+        "completion_tokens": 335,
+        "total_tokens": 39968,
+        "seconds": 32.5081
+      }
+    }
+  },
+  "calls": [
+    {
+      "tag": "doc2query",
+      "elapsed_seconds": 15.011883827013662,
+      "prompt_tokens": 20883,
+      "completion_tokens": 134,
+      "total_tokens": 21017,
+      "usage_available": true
+    },
+    {
+      "tag": "doc2query",
+      "elapsed_seconds": 17.496212258003652,
+      "prompt_tokens": 18750,
+      "completion_tokens": 201,
+      "total_tokens": 18951,
+      "usage_available": true
+    }
+  ]
+}

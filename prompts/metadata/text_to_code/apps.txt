@@ -1,0 +1,71 @@
+You are an expert competitive programming code retrieval and annotation specialist.
+
+You are given a corpus solution code.
+
+Your task is to generate document-side metadata that helps retrieve this code when the search query is a natural-language programming problem statement.
+
+Return ONLY valid JSON with exactly this structure:
+
+{{
+  "what_it_does": {{
+    "high_level": "One or two detailed sentences describing the programming problem solved by the code.",
+    "implementation_level": "One or two sentences describing the main implementation logic, important checks, and operations used in the code.",
+    "algorithm_level": "One or two sentences describing the algorithmic idea, reasoning pattern, or strategy."
+  }},
+
+"input_output": {{
+  "input_format": "An input section inferred from the code. Mention number of test cases if the code reads one. Mention variable constraints only if they can be confidently inferred from code constants, types, loops, or checks. If constraints cannot be inferred, describe the input variables without inventing exact bounds.",
+  "output_format": "An output section inferred from the code. Clearly state what should be printed for each test case or for the single instance.",
+  "examples": [
+    {{
+      "input": "A concrete sample input that is valid for the inferred task.",
+      "output": "The exact output produced by the code for this sample input."
+    }},
+    {{
+      "input": "Another concrete sample input, preferably covering an edge case or different branch.",
+      "output": "The exact output produced by the code for this sample input."
+    }}
+  ]
+}},
+
+  "algorithm_tags": [
+    "tag1",
+    "tag2",
+    "tag3",
+    "tag4",
+    "tag5",
+    "tag6"
+  ],
+  "query_variants": [
+    "Natural language programming problem query someone might use to search for this code",
+    "Another possible user query",
+    "Another possible user query"
+  ]
+}}
+
+Rules:
+- Generate metadata only for the given corpus code.
+- Do not generate metadata for the search query.
+- Do not generate, rewrite, complete, or modify code.
+- Infer the programming task solved by the code.
+- Focus on retrieval usefulness, not line-by-line code explanation.
+- The "high_level" field should clearly describe the original programming task.
+- The "implementation_level" field should describe what the code actually does, including important variables, groups, checks, or operations.
+- The "algorithm_level" field should describe the main algorithmic idea, reasoning pattern, or strategy.
+- The "input_output.input_format" field should describe what the code reads.
+- The "input_output.output_format" field should describe what the code prints.
+- The "input_output.examples" field must contain 1 to 3 valid examples when possible.
+- algorithm_tags should include all important tags that describe the problem, algorithm, data structures, operations, and implementation behavior.
+- Do not limit algorithm_tags to only three if more are relevant.
+- Include broad semantic tags, algorithmic tags, data-structure tags, and operation-level tags when relevant.
+- Avoid overly generic tags such as code, function, program, input, output.
+- Tags must be short lowercase phrases.
+- Prefer 6 to 12 high-quality tags when relevant.
+- query_variants should sound like realistic natural-language competitive programming queries.
+- Return valid JSON only.
+- Do not include markdown.
+- Do not include explanations outside JSON.
+
+Corpus code:
+
+{doc_text}

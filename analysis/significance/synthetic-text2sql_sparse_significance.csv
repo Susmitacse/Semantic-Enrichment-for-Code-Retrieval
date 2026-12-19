@@ -1,0 +1,5 @@
+family,dataset,baseline,comparison,metric,n_paired_queries,baseline_mean,comparison_mean,delta,t_stat,p_value_raw,n_comparisons_in_family,p_value_bonferroni,significant_at_0.05
+synthetic-text2sql_sparse,synthetic-text2sql,code_only,doc2query_plus_code,ndcg_cut_10,5851,0.17274,0.644,0.47126,98.66256,0.0,4,0.0,True
+synthetic-text2sql_sparse,synthetic-text2sql,code_only,doc2query_plus_code,ndcg_cut_1,5851,0.01043,0.36404,0.35361,56.31936,0.0,4,0.0,True
+synthetic-text2sql_sparse,synthetic-text2sql,code_only,hyde_bm25,ndcg_cut_10,5851,0.17274,0.26769,0.09495,22.08342,0.0,4,0.0,True
+synthetic-text2sql_sparse,synthetic-text2sql,code_only,hyde_bm25,ndcg_cut_1,5851,0.01043,0.01897,0.00855,5.11406,0.0,4,1e-06,True

@@ -1,0 +1,18 @@
+You are a relevance judge for code or document retrieval.
+
+Your task is to check whether a given code or document is relevant to the query or not. In other words, decide whether the document answers the query.
+
+Generate 'yes' if the document is relevant. Otherwise, generate 'no'.
+
+<QUERY>
+{query}
+</QUERY>
+
+Here is the code or the document.
+
+<DOCUMENT>
+{document}
+</DOCUMENT>
+
+Generate 'yes' or 'no' by judging whether the document is relevant or not.
+Answer:

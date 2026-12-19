@@ -1,0 +1,9 @@
+family,dataset,baseline,comparison,metric,n_paired_queries,baseline_mean,comparison_mean,delta,t_stat,p_value_raw,n_comparisons_in_family,p_value_bonferroni,significant_at_0.05
+apps_dense,apps,code_only,metadata_only_no_queries,ndcg_cut_10,3765,0.11524,0.11097,-0.00427,-0.9139,0.36083,8,1.0,False
+apps_dense,apps,code_only,metadata_only_no_queries,ndcg_cut_1,3765,0.07331,0.0664,-0.00691,-1.49638,0.134639,8,1.0,False
+apps_dense,apps,code_only,doc2query_only,ndcg_cut_10,3765,0.11524,0.1294,0.01416,2.87317,0.004087,8,0.032692,True
+apps_dense,apps,code_only,doc2query_only,ndcg_cut_1,3765,0.07331,0.07888,0.00558,1.16853,0.242668,8,1.0,False
+apps_dense,apps,code_only,doc2query_plus_code,ndcg_cut_10,3765,0.11524,0.15399,0.03875,8.40194,0.0,8,0.0,True
+apps_dense,apps,code_only,doc2query_plus_code,ndcg_cut_1,3765,0.07331,0.09376,0.02045,4.391,1.2e-05,8,9.3e-05,True
+apps_dense,apps,code_only,hyde,ndcg_cut_10,3765,0.11524,0.17172,0.05648,10.87663,0.0,8,0.0,True
+apps_dense,apps,code_only,hyde,ndcg_cut_1,3765,0.07331,0.10624,0.03293,6.39468,0.0,8,0.0,True

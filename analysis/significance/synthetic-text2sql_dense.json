@@ -1,0 +1,12 @@
+{
+  "dataset": "synthetic-text2sql",
+  "family_name": "synthetic-text2sql_dense",
+  "baseline": {"label": "code_only", "path": "results/rq3_new_modes/synthetic-text2sql/synthetic-text2sql_code_only_intfloat__e5-base-v2_ranked_results.json"},
+  "comparisons": [
+    {"label": "metadata_only_no_queries", "path": "results/rq3_new_modes/synthetic-text2sql/synthetic-text2sql_metadata_only_no_queries_intfloat__e5-base-v2_ranked_results.json"},
+    {"label": "doc2query_only", "path": "results/rq3_new_modes/synthetic-text2sql/synthetic-text2sql_doc2query_only_intfloat__e5-base-v2_ranked_results.json"},
+    {"label": "doc2query_plus_code", "path": "results/rq3_new_modes/synthetic-text2sql/synthetic-text2sql_doc2query_plus_code_intfloat__e5-base-v2_ranked_results.json"},
+    {"label": "hyde", "path": "results/rq3_new_modes/synthetic-text2sql/synthetic-text2sql_hyde_code_only_intfloat__e5-base-v2_ranked_results.json"}
+  ],
+  "metrics": ["ndcg_cut_10", "ndcg_cut_1"]
+}

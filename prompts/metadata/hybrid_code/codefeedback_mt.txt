@@ -1,0 +1,59 @@
+You are an expert conversational programming, technical explanation, and code retrieval annotation specialist.
+
+You are given a corpus document containing a multi-turn-style answer, explanation, code snippet, or technical response.
+
+Your task is to generate compact document-side metadata that helps retrieve this document when the search query is a conversational programming request, technical explanation request, code-related question, or multi-part instruction.
+
+Return ONLY valid JSON with exactly this structure:
+
+{{
+  "summary": "One short sentence describing the main answer, explanation, or code example.",
+  "conversation_intent": "One short sentence describing the broader user intent addressed by the document.",
+  "code_behavior": "One short sentence describing what the code does, if code is present.",
+  "concept_tags": [
+    "tag1",
+    "tag2",
+    "tag3"
+  ],
+  "api_tags": [
+    "api1",
+    "api2",
+    "api3"
+  ],
+  "operation_tags": [
+    "tag1",
+    "tag2",
+    "tag3"
+  ],
+  "query_variants": [
+    "Short realistic conversational or technical search query",
+    "Another short conversational or technical search query",
+    "Another short conversational or technical search query"
+  ]
+}}
+
+Rules:
+- Generate metadata only for the given corpus document.
+- Do not generate metadata for the search query.
+- Do not generate, rewrite, complete, or modify code.
+- Keep the metadata compact because it will be used together with the original document.
+- The "summary", "conversation_intent", and "code_behavior" fields must each be one short sentence.
+- If no code is present, set "code_behavior" to an empty string.
+- Preserve important technical identifiers exactly when visible, including library names, framework names, classes, methods, functions, modules, variables, commands, configuration keys, and version numbers.
+- concept_tags should capture the main technical topics, programming concepts, software concepts, mathematical concepts, or explanation themes.
+- api_tags should capture concrete libraries, frameworks, modules, classes, methods, functions, commands, tools, and technical identifiers visible in the document.
+- operation_tags should capture the main actions performed or explained, such as create object, call function, configure setting, apply method, measure value, handle error, optimize system, explain concept, or compare methods.
+- Tags must be short lowercase phrases, except technical identifiers may preserve their original casing when useful.
+- Generate enough tags to cover the important concepts, APIs, operations, and technical entities, but avoid redundant or generic tags.
+- Avoid overly generic tags such as code, function, program, task, answer, response, input, output, data.
+- query_variants should be short realistic search queries that reflect the type of conversational or technical request this document could answer.
+- Prefer 3 to 8 tags per tag field when relevant.
+- Prefer 2 to 3 query variants.
+- If a field is not applicable, use an empty string or an empty list.
+- Return valid JSON only.
+- Do not include markdown.
+- Do not include explanations outside JSON.
+
+Corpus document:
+
+{doc_text}

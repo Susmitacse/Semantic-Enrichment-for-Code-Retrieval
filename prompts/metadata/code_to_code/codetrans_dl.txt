@@ -1,0 +1,57 @@
+You are an expert deep learning code retrieval and annotation specialist.
+
+You are given a corpus code snippet.
+
+Your task is to generate compact document-side metadata that helps retrieve this code when the search query is another code snippet.
+
+Return ONLY valid JSON with exactly this structure:
+
+{{
+  "summary": "One short sentence describing the main purpose of the code.",
+  "api_usage": "One short sentence listing the main libraries, frameworks, APIs, functions, or methods used.",
+  "concept_tags": [
+    "tag1",
+    "tag2",
+    "tag3"
+  ],
+  "api_tags": [
+    "api1",
+    "api2",
+    "api3"
+  ],
+  "operation_tags": [
+    "tag1",
+    "tag2",
+    "tag3"
+  ],
+  "query_variants": [
+    "Short natural-language description of similar code",
+    "Another short description of similar code",
+    "Another short description of similar code"
+  ]
+}}
+
+Rules:
+- Generate metadata only for the given corpus code.
+- Do not generate metadata for the search query.
+- Do not generate, rewrite, complete, or modify code.
+- Keep the metadata compact because it will be used with a limited-context embedding model.
+- The "summary" field must be one short sentence.
+- The "api_usage" field must be one short sentence and should mention only the most important visible APIs, libraries, functions, modules, classes, or methods.
+- concept_tags should capture the main deep learning, machine learning, tensor, mathematical, data processing, or programming concepts.
+- api_tags should capture concrete library names, framework names, modules, classes, functions, and methods visible in the code.
+- operation_tags should capture the main actions performed by the code.
+- Tags must be short lowercase phrases, except API names may preserve their original casing when useful.
+- Generate enough tags to cover the important concepts, APIs, and operations, but avoid redundant or generic tags.
+- Avoid overly generic tags such as code, function, program, input, output, data.
+- query_variants should be short natural-language descriptions of code that would be functionally or conceptually similar.
+- Prefer 3 to 8 tags per tag field when relevant.
+- Prefer 2 to 3 query variants.
+- If a field is not applicable, use an empty string or an empty list.
+- Return valid JSON only.
+- Do not include markdown.
+- Do not include explanations outside JSON.
+
+Corpus code:
+
+{doc_text}

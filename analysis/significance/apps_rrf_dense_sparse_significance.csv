@@ -1,0 +1,5 @@
+family,dataset,baseline,comparison,metric,n_paired_queries,baseline_mean,comparison_mean,delta,t_stat,p_value_raw,n_comparisons_in_family,p_value_bonferroni,significant_at_0.05
+apps_rrf_dense_sparse,apps,code_only,doc2query_plus_code,ndcg_cut_10,3765,0.08289,0.18708,0.10419,21.88384,0.0,4,0.0,True
+apps_rrf_dense_sparse,apps,code_only,doc2query_plus_code,ndcg_cut_1,3765,0.03692,0.12218,0.08526,16.87773,0.0,4,0.0,True
+apps_rrf_dense_sparse,apps,code_only,hyde,ndcg_cut_10,3765,0.08289,0.13785,0.05496,11.81064,0.0,4,0.0,True
+apps_rrf_dense_sparse,apps,code_only,hyde,ndcg_cut_1,3765,0.03692,0.07968,0.04276,9.4187,0.0,4,0.0,True

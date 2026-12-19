@@ -1,0 +1,58 @@
+You are an expert SQL and database retrieval annotation specialist.
+
+You are given a corpus SQL query.
+
+Your task is to generate document-side metadata that helps retrieve this SQL query when the search query is a natural-language database question.
+
+Return ONLY valid JSON with exactly this structure:
+
+{{
+  "what_it_does": {{
+    "high_level": "One sentence describing the database question answered by the SQL query.",
+    "sql_logic": "One or two sentences describing the main SQL operations such as joins, filters, grouping, aggregation, sorting, limits, or subqueries.",
+    "result_description": "One sentence describing what the SQL query returns."
+  }},
+  "database_elements": {{
+    "tables": [
+      "table1",
+      "table2"
+    ],
+    "columns": [
+      "column1",
+      "column2"
+    ]
+  }},
+  "sql_operation_tags": [
+    "tag1",
+    "tag2",
+    "tag3"
+  ],
+  "query_variants": [
+    "Natural language database question someone might use to search for this SQL query",
+    "Another possible database question",
+    "Another possible database question"
+  ]
+}}
+
+Rules:
+- Generate metadata only for the given corpus SQL query.
+- Do not generate metadata for the search query.
+- Do not generate, rewrite, complete, or modify SQL.
+- Keep the metadata compact but retrieval-useful.
+- The "high_level" field should describe the main database question answered by the SQL query.
+- The "sql_logic" field should mention important SQL operations visible in the query.
+- The "result_description" field should describe the output columns or result rows returned by the query.
+- database_elements.tables should include all table names used in the SQL query.
+- database_elements.columns should include important selected, joined, filtered, grouped, aggregated, or sorted columns.
+- sql_operation_tags should include important SQL operations, aggregation types, filtering conditions, grouping dimensions, sorting behavior, and domain-specific terms.
+- Do not limit sql_operation_tags to only three if more are relevant.
+- Avoid overly generic tags such as sql, query, database, table, column, input, output.
+- Tags must be short lowercase phrases.
+- query_variants should be short realistic natural-language database questions.
+- Return valid JSON only.
+- Do not include markdown.
+- Do not include explanations outside JSON.
+
+Corpus SQL query:
+
+{doc_text}

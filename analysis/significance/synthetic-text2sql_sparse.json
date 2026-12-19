@@ -1,0 +1,10 @@
+{
+  "dataset": "synthetic-text2sql",
+  "family_name": "synthetic-text2sql_sparse",
+  "baseline": {"label": "code_only", "path": "results/rq3_new_modes/synthetic-text2sql/sparse/synthetic-text2sql_code_only_intfloat__e5-base-v2_ranked_results.json"},
+  "comparisons": [
+    {"label": "doc2query_plus_code", "path": "results/rq3_new_modes/synthetic-text2sql/sparse/synthetic-text2sql_doc2query_plus_code_intfloat__e5-base-v2_ranked_results.json"},
+    {"label": "hyde_bm25", "path": "results/rq3_new_modes/synthetic-text2sql/sparse/synthetic-text2sql_hyde_code_only_bm25_intfloat__e5-base-v2_ranked_results.json"}
+  ],
+  "metrics": ["ndcg_cut_10", "ndcg_cut_1"]
+}

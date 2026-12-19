@@ -1,0 +1,13 @@
+dataset,family,metric,baseline,comparison,n_pairs,baseline_mean,comparison_mean,delta,t_stat,p_value,p_bonferroni,significant_0.05
+apps,vs. code-only reranking,NDCG@3,Code only,Code + metadata,3765,0.5918723563991685,0.5714906325896444,-0.020381723809524077,-5.664817312713052,1.5820106496188303e-08,3.164021299237661e-08,True
+apps,vs. code-only reranking,NDCG@3,Code only,Code + metadata + tags,3765,0.5918723563991685,0.5827314379595928,-0.009140918439575652,-2.944057054885569,0.003259220676904188,0.006518441353808376,True
+apps,vs. code-only reranking,NDCG@10,Code only,Code + metadata,3765,0.6046265587458283,0.5861579412431989,-0.018468617502629403,-6.263691564335993,4.1828737206084417e-10,8.365747441216883e-10,True
+apps,vs. code-only reranking,NDCG@10,Code only,Code + metadata + tags,3765,0.6046265587458283,0.5964856615401679,-0.008140897205660358,-3.2844830650476156,0.0010310453439059445,0.002062090687811889,True
+apps,vs. code-only reranking,Recall@100,Code only,Code + metadata,3765,,,0.0,,,,identical
+apps,vs. code-only reranking,Recall@100,Code only,Code + metadata + tags,3765,,,0.0,,,,identical
+synthetic-text2sql,vs. code-only reranking,NDCG@3,Code only,Code + metadata,5851,0.5782849732328963,0.7231025076580238,0.14481753442512746,47.737746256334304,0.0,0.0,True
+synthetic-text2sql,vs. code-only reranking,NDCG@3,Code only,Code + metadata + tags,5851,0.5782849732328963,0.7325235291024682,0.15423855586957191,51.58961904298555,0.0,0.0,True
+synthetic-text2sql,vs. code-only reranking,NDCG@10,Code only,Code + metadata,5851,0.6108571661267328,0.7484724607902016,0.13761529466346878,52.19573994412846,0.0,0.0,True
+synthetic-text2sql,vs. code-only reranking,NDCG@10,Code only,Code + metadata + tags,5851,0.6108571661267328,0.7577739201384268,0.14691675401169402,55.764662842568534,0.0,0.0,True
+synthetic-text2sql,vs. code-only reranking,Recall@100,Code only,Code + metadata,5851,,,0.0,,,,identical
+synthetic-text2sql,vs. code-only reranking,Recall@100,Code only,Code + metadata + tags,5851,,,0.0,,,,identical

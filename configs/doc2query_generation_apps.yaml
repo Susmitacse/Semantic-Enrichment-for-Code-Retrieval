@@ -1,0 +1,4 @@
+# python scripts/run_experiment.py --config configs/doc2query_generation_apps.yaml
+stage: doc2query_generation
+dataset: apps
+output_dir: data/generated/doc2query

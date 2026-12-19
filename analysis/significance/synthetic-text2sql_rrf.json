@@ -1,0 +1,9 @@
+{
+  "dataset": "synthetic-text2sql",
+  "family_name": "synthetic-text2sql_rrf",
+  "baseline": {"label": "rrf_metadata_code", "path": "results/rq3_new_modes/synthetic-text2sql/rrf/synthetic-text2sql_rrf_metadata_code_intfloat__e5-base-v2_ranked_results.json"},
+  "comparisons": [
+    {"label": "rrf_doc2query_code", "path": "results/rq3_new_modes/synthetic-text2sql/rrf/synthetic-text2sql_rrf_doc2query_code_intfloat__e5-base-v2_ranked_results.json"}
+  ],
+  "metrics": ["ndcg_cut_10", "ndcg_cut_1"]
+}

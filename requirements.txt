@@ -1,0 +1,28 @@
+# Versions in comments are the ones the experiments were run with.
+
+# Retrieval and evaluation
+coir-eval              # 0.7.0  CoIR data loading and evaluation
+sentence-transformers  # 5.x
+transformers           # 4.57 / 5.x
+torch                  # 2.6 / 2.8
+faiss-cpu              # 1.13.2
+bm25s                  # 0.3.9
+pytrec-eval-terrier    # 0.5.10
+datasets
+huggingface-hub
+einops                 # needed by some trust_remote_code encoders (CodeRankEmbed)
+
+# LLM calls (metadata generation, reranking)
+openai>=1.0            # OpenAI-compatible client
+tqdm
+pyyaml
+psutil
+
+# Analysis, statistics and figures
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+umap-learn             # only for analysis/plot_umap.py

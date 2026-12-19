@@ -1,0 +1,10 @@
+{
+  "dataset": "apps",
+  "family_name": "apps_rrf_dense_sparse",
+  "baseline": {"label": "code_only", "path": "results/rq3_new_modes/apps/rrf_dense_sparse/apps_code_only_intfloat__e5-base-v2_ranked_results.json"},
+  "comparisons": [
+    {"label": "doc2query_plus_code", "path": "results/rq3_new_modes/apps/rrf_dense_sparse/apps_doc2query_plus_code_intfloat__e5-base-v2_ranked_results.json"},
+    {"label": "hyde", "path": "results/rq3_new_modes/apps/rrf_dense_sparse/apps_hyde_code_only_intfloat__e5-base-v2_ranked_results.json"}
+  ],
+  "metrics": ["ndcg_cut_10", "ndcg_cut_1"]
+}
