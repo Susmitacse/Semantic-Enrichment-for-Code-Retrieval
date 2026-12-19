@@ -55,8 +55,8 @@ RRF = rank fusion of the C and D rankings.
 **1. Clone and install** (Python 3.10+; a GPU is needed only for the dense retrievers)
 
 ```bash
-git clone https://github.com/Susmitacse/Code-Retrieval-Prompts.git
-cd Code-Retrieval-Prompts
+git clone https://github.com/Susmitacse/Semantic-Enrichment-for-Code-Retrieval.git
+cd Semantic-Enrichment-for-Code-Retrieval
 
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
