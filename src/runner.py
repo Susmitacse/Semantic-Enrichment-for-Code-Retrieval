@@ -1,5 +1,6 @@
-import os
+import hashlib
 import json
+import os
 from typing import Any, Dict, List, Optional
 
 from coir.data_loader import get_tasks
@@ -14,10 +15,6 @@ from src.utils.timing import elapsed, now
 from src.retrievers.bm25_retriever import TimedBM25Retriever
 from src.retrievers.dense_retriever import TimedDenseRetriever
 from src.retrievers.rrf_retriever import TimedRRFHybridRetriever
-from src.retrievers.rrf_dense_sparse_retriever import (
-    TimedDenseSparseRRFRetriever,
-)
-from src.baselines.hyde_retriever import TimedHyDERetriever
 
 
 def _normalize_query_id(qid: str) -> str:
@@ -472,6 +469,7 @@ def run_single_mode(
             measure_query_times=config.measure_query_times,
             retrieval_fields_path=retrieval_fields_path,
             debug_fields=False,
+            cache_dir=config.cache_dir,
         )
 
     elif config.retriever == "rrf":
@@ -487,95 +485,6 @@ def run_single_mode(
             backend=config.backend,
             retrieval_fields_path=retrieval_fields_path,
             debug_fields=False,
-        )
-
-    elif config.retriever == "rrf_dense_sparse":
-        dense_searcher = TimedDenseRetriever(
-            dataset=config.dataset,
-            metadata_path=config.metadata_path,
-            embed_model=config.embed_model,
-            cache_dir=config.cache_dir,
-            batch_size=config.batch_size,
-            use_faiss=config.use_faiss,
-            measure_query_times=config.measure_query_times,
-            retrieval_mode=retrieval_mode,
-            retrieval_fields_path=retrieval_fields_path,
-            debug_fields=False,
-        )
-
-        sparse_searcher = TimedBM25Retriever(
-            dataset=config.dataset,
-            metadata_path=config.metadata_path,
-            retrieval_mode=retrieval_mode,
-            measure_query_times=config.measure_query_times,
-            retrieval_fields_path=retrieval_fields_path,
-            debug_fields=False,
-        )
-
-        searcher = TimedDenseSparseRRFRetriever(
-            dense_retriever=dense_searcher,
-            sparse_retriever=sparse_searcher,
-            retrieval_mode=retrieval_mode,
-            rrf_k=60,
-            dense_weight=1.0,
-            sparse_weight=1.0,
-            rrf_candidate_k=1000,
-            debug=False,
-        )
-
-    elif config.retriever == "hyde":
-        searcher = TimedHyDERetriever(
-            dataset=config.dataset,
-            metadata_path=config.metadata_path,
-            embed_model=config.embed_model,
-            cache_dir=config.cache_dir,
-            batch_size=config.batch_size,
-            use_faiss=config.use_faiss,
-            measure_query_times=config.measure_query_times,
-            hyde_cache_dir=config.hyde_cache_dir,
-            retrieval_fields_path=retrieval_fields_path,
-            debug_fields=False,
-            backend="bm25" if config.backend == "bm25" else "dense",
-        )
-
-    elif config.retriever == "hyde_rrf_dense_sparse":
-        dense_hyde_searcher = TimedHyDERetriever(
-            dataset=config.dataset,
-            metadata_path=config.metadata_path,
-            embed_model=config.embed_model,
-            cache_dir=config.cache_dir,
-            batch_size=config.batch_size,
-            use_faiss=config.use_faiss,
-            measure_query_times=config.measure_query_times,
-            hyde_cache_dir=config.hyde_cache_dir,
-            retrieval_fields_path=retrieval_fields_path,
-            debug_fields=False,
-            backend="dense",
-        )
-
-        sparse_hyde_searcher = TimedHyDERetriever(
-            dataset=config.dataset,
-            metadata_path=config.metadata_path,
-            embed_model=config.embed_model,
-            cache_dir=config.cache_dir,
-            batch_size=config.batch_size,
-            use_faiss=config.use_faiss,
-            measure_query_times=config.measure_query_times,
-            hyde_cache_dir=config.hyde_cache_dir,
-            retrieval_fields_path=retrieval_fields_path,
-            debug_fields=False,
-            backend="bm25",
-        )
-
-        searcher = TimedDenseSparseRRFRetriever(
-            dense_retriever=dense_hyde_searcher,
-            sparse_retriever=sparse_hyde_searcher,
-            retrieval_mode=retrieval_mode,
-            rrf_k=60,
-            dense_weight=1.0,
-            sparse_weight=1.0,
-            rrf_candidate_k=1000,
-            debug=False,
         )
 
     else:
@@ -704,9 +613,12 @@ def run_experiment(config: ExperimentConfig) -> Dict[str, Any]:
         )
 
     safe_model = config.embed_model.replace("/", "__")
+    modes_part = "_vs_".join(config.modes)
+    if len(modes_part) > 120:  # many representations in one call: keep the file name short
+        modes_part = f"{len(config.modes)}modes_{hashlib.sha1(modes_part.encode()).hexdigest()[:8]}"
     comparison_path = os.path.join(
         config.results_dir,
-        f"{config.dataset}_{'_vs_'.join(config.modes)}_{safe_model}_comparison.json",
+        f"{config.dataset}_{modes_part}_{safe_model}_comparison.json",
     )
 
     comparison = {

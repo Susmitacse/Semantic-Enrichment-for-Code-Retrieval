@@ -26,8 +26,7 @@ def build_metadata_generation_prompt(
         doc_text: Corpus document/code/SQL text. This should be the document side,
             not the query side.
         task_type: One of text_to_code, text_to_sql, code_to_code, hybrid_code, text_qa.
-        dataset: Dataset/task name or alias, e.g. APPS, codetrans-dl,
-            CodeTransOceanDL, codefeedback-mt.
+        dataset: Dataset name or alias, e.g. apps or synthetic-text2sql.
 
     Returns:
         Fully formatted prompt string.

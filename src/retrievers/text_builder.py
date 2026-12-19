@@ -5,33 +5,20 @@ from typing import Any, Dict, List, Optional, Tuple
 import yaml
 
 WITH_TAGS_SUFFIX = "_with_tags"
-NO_QUERIES_SUFFIX = "_no_queries"
-QUERY_VARIANTS_FIELD = "query_variants"
 
 # Single-field-group ablation modes: field_<group>_only / field_<group>_plus_code,
 # where <group> is a key under the dataset's `field_groups` in
 # retrieval_fields.yaml (e.g. field_what_it_does_only).
 FIELD_GROUP_MODE_RE = re.compile(r"^field_(?P<group>.+)_(?P<kind>only|plus_code)$")
 
-# Doc2Query modes read from a dedicated doc2query.jsonl file (see
-# src/generation/doc2query_runner.py), not from retrieval_fields.yaml -- the
-# field/label is fixed rather than dataset-configurable.
-DOC2QUERY_FIELD = "doc2query.queries"
-DOC2QUERY_LABEL = "Generated Search Queries"
-
-
 SUPPORTED_RETRIEVAL_MODES = {
     "metadata_only",
     "metadata_only_with_tags",
-    "metadata_only_no_queries",
     "metadata_plus_code",
     "metadata_plus_code_with_tags",
     "code_only",
     "rrf_metadata_code",
     "rrf_metadata_tags_code",
-    "doc2query_only",
-    "doc2query_plus_code",
-    "rrf_doc2query_code",
 }
 
 
@@ -45,7 +32,6 @@ def parse_retrieval_mode(retrieval_mode: str) -> Tuple[str, bool, bool]:
     - code_only
     - metadata_only_with_tags
     - metadata_plus_code_with_tags
-    - metadata_only_no_queries (metadata fields minus query_variants)
     - rrf_metadata_code
     - rrf_metadata_tags_code
 
@@ -58,11 +44,7 @@ def parse_retrieval_mode(retrieval_mode: str) -> Tuple[str, bool, bool]:
         return ("metadata_only" if kind == "only" else "metadata_plus_code"), False, False
 
     mode = retrieval_mode
-    exclude_query_variants = False
-
-    if mode.endswith(NO_QUERIES_SUFFIX):
-        exclude_query_variants = True
-        mode = mode[: -len(NO_QUERIES_SUFFIX)]
+    exclude_query_variants = False  # kept for the (base_mode, tags, exclude) signature
 
     if mode.endswith(WITH_TAGS_SUFFIX):
         base_mode = mode[: -len(WITH_TAGS_SUFFIX)]
@@ -186,29 +168,12 @@ def get_field_labels_for_mode(
     rrf_metadata_tags_code:
         metadata side uses metadata + tags; code side is handled separately
 
-    metadata_only_no_queries:
-        metadata fields minus query_variants
-
-    rrf_doc2query_code:
-        metadata side uses the doc2query.queries field only; code side is
-        handled separately (see rrf_retriever.py)
     """
     base_mode, include_tags, exclude_query_variants = parse_retrieval_mode(retrieval_mode)
 
     if base_mode == "code_only":
         return {}, {
             "metadata_fields": [],
-            "tag_fields": [],
-            "excluded_metadata_fields": [],
-            "excluded_tag_fields": [],
-        }
-
-    if base_mode in ("doc2query_only", "doc2query_plus_code", "rrf_doc2query_code"):
-        # Fixed field/label, not dataset-configurable via retrieval_fields.yaml --
-        # the metadata_path for these modes must point at a doc2query.jsonl file
-        # (see src/generation/doc2query_runner.py), not enriched_metadata.jsonl.
-        return {DOC2QUERY_FIELD: DOC2QUERY_LABEL}, {
-            "metadata_fields": [DOC2QUERY_FIELD],
             "tag_fields": [],
             "excluded_metadata_fields": [],
             "excluded_tag_fields": [],
@@ -225,9 +190,6 @@ def get_field_labels_for_mode(
 
     metadata_include = _normalise_include(metadata_cfg.get("include", {}))
     metadata_exclude = _normalise_exclude(metadata_cfg.get("exclude", []))
-
-    if exclude_query_variants:
-        metadata_exclude = metadata_exclude | {QUERY_VARIANTS_FIELD}
 
     tag_include = _normalise_include(tags_cfg.get("include", {}))
     tag_exclude = _normalise_exclude(tags_cfg.get("exclude", []))
@@ -404,20 +366,6 @@ def build_document_text(
 
         if metadata_text:
             parts.append("Metadata/tag description:\n" + metadata_text)
-
-        if code_text:
-            parts.append("Code/document text:\n" + code_text)
-
-        return "\n\n".join(parts).strip()
-
-    if base_mode == "doc2query_only":
-        return metadata_text
-
-    if base_mode == "doc2query_plus_code":
-        parts = []
-
-        if metadata_text:
-            parts.append("Generated search queries:\n" + metadata_text)
 
         if code_text:
             parts.append("Code/document text:\n" + code_text)

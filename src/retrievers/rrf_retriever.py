@@ -232,12 +232,10 @@ class TimedRRFHybridRetriever(BaseSearch):
         if retrieval_mode not in {
             "rrf_metadata_code",
             "rrf_metadata_tags_code",
-            "rrf_doc2query_code",
         }:
             raise ValueError(
                 "TimedRRFHybridRetriever supports only "
-                "'rrf_metadata_code', 'rrf_metadata_tags_code', or "
-                "'rrf_doc2query_code'."
+                "'rrf_metadata_code' or 'rrf_metadata_tags_code'."
             )
 
         if backend not in {"dense", "bm25"}:

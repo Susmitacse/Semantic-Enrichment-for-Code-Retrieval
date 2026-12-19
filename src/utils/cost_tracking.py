@@ -2,7 +2,7 @@
 Cost/usage tracking for LLM-backed generation and reranking calls.
 
 Captures token usage + wall-clock latency per call so that generation
-(metadata/doc2query/HyDE) and reranking runs can report:
+(metadata) and reranking runs can report:
   - number of LLM calls
   - prompt/completion/total tokens
   - wall-clock time per call and in total, broken down by call type ("tag")
@@ -202,8 +202,8 @@ _INDEX_PATH_ATTRS = [
     "metadata_faiss_path", "code_faiss_path",             # rrf hybrid (metadata+code)
 ]
 
-# Composed retrievers (rrf_dense_sparse, hyde) hold their document-side
-# retriever(s) as attributes -- recurse into them too.
+# Composed retrievers may hold their document-side retriever(s) as
+# attributes -- recurse into them too.
 _NESTED_RETRIEVER_ATTRS = ["dense_retriever", "sparse_retriever", "doc_retriever"]
 
 

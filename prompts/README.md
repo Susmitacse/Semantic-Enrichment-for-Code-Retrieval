@@ -17,10 +17,6 @@ corpus code or SQL query. Loaded by `src/generation/prompt_loader.py`.
 | `text_to_code/apps.txt` | APPS (text → code) | `what_it_does` (high level / implementation / algorithm), `input_output` (formats + examples), `algorithm_tags`, `query_variants` |
 | `text_to_sql/synthetic_text2sql.txt` | Synthetic-Text2SQL (text → SQL) | `what_it_does` (high level / SQL logic / result), `database_elements` (tables, columns), `sql_operation_tags`, `query_variants` |
 
-The prompts under `code_to_code/` and `hybrid_code/` (CodeTrans, CodeFeedback,
-StackOverflow-QA) belong to further CoIR tasks and are not used in the paper's
-experiments.
-
 ## Reranking (`reranking/`)
 
 Pointwise yes/no relevance judgement for each (query, candidate) pair. Model:
@@ -36,10 +32,3 @@ which truncates the document to fit the token budget.
 `{metadata}` holds the description fields (functionality, implementation / SQL
 logic, algorithm, input/output); `{tags}` holds the tag list. Field selection
 is in `src/rerankers/metadata_fields.py`.
-
-## Baselines
-
-| Folder | Method | Slot | Model |
-|---|---|---|---|
-| `doc2query/` | doc2query: generate search queries for each document; they are indexed with (or instead of) the code | `{doc_text}` | Qwen2.5-Coder-14B-Instruct |
-| `hyde/` | HyDE: generate a hypothetical solution for each query and retrieve with it | `{query_text}` | Qwen2.5-Coder-14B-Instruct |

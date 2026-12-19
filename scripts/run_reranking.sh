@@ -1,45 +1,47 @@
-#!/bin/bash
-# Rerank first-stage retrieval results with a pointwise LLM yes/no judge.
+#!/usr/bin/env bash
+# LLM pointwise reranking of the top-100 (Tables 3 and 4, Fig. 2).
+# Needs the first-stage runs from scripts/run_retrieval.sh and an
+# OpenAI-compatible vLLM endpoint serving the reranker (see README).
 #
-# Usage:
-#   scripts/run_reranking.sh <dataset> <metadata_path> <first_stage_results> [mode...]
+#   bash scripts/run_reranking.sh
+#   DATASETS="apps" RETRIEVERS="jina-code" bash scripts/run_reranking.sh
 #
-# mode (--mode values, space-separated, any number): code_only | code_metadata | code_metadata_tags
-#   code_only        -> reranker sees only the candidate code/document
-#   code_metadata    -> reranker also sees the generated metadata
-#   code_metadata_tags -> reranker also sees metadata + tags
-#
-# Env: IDA_LLM_API_KEY must be set. Override LLM_MODEL/TOKENIZER_NAME/BATCH_SIZE
-# as env vars if needed.
-#
-# Examples:
-#   scripts/run_reranking.sh apps data/text_to_code/apps_w_io/apps_enriched_metadata.jsonl \
-#     retrieval_results/apps/e5-base/apps_metadata_plus_code_intfloat__e5-base-v2_ranked_results.json
-#   scripts/run_reranking.sh apps data/text_to_code/apps_w_io/apps_enriched_metadata.jsonl \
-#     retrieval_results/apps/e5-base/apps_metadata_plus_code_intfloat__e5-base-v2_ranked_results.json \
-#     code_only code_metadata
+# Writes runs/reranking/<dataset>/<retriever>/<first_stage>/<dataset>_<mode>_..._{reranked_results,metrics}.json
+#   first_stage = code | metadata_code | metadata_tags_code (where the top-100 came from)
+#   mode        = code_only | code_metadata | code_metadata_tags (what the reranker sees)
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-DATASET="${1:?Usage: $0 <dataset> <metadata_path> <first_stage_results> [mode...]}"
-METADATA_PATH="${2:?metadata_path required}"
-FIRST_STAGE_RESULTS="${3:?first_stage_results path required}"
-shift $(( $# >= 3 ? 3 : $# ))
-MODES=("$@")
-if [ ${#MODES[@]} -eq 0 ]; then
-  MODES=(code_only)
-fi
+DATASETS=${DATASETS:-"apps synthetic-text2sql"}
+RETRIEVERS=${RETRIEVERS:-"e5-base bge-m3 jina-code coderankembed bm25"}
+RUNS_DIR=${RUNS_DIR:-runs}
+LLM_MODEL=${LLM_MODEL:-qwen-2.5-coder-7b-instruct}         # name served by the endpoint
+TOKENIZER=${TOKENIZER:-Qwen/Qwen2.5-Coder-7B-Instruct}      # used for the 8192-token budget
+LLM_BASE_URL=${LLM_BASE_URL:-http://api.llm.apps.os.dcs.gla.ac.uk/v1}
+CONCURRENCY=${CONCURRENCY:-100}                             # parallel requests
 
-LLM_MODEL="${LLM_MODEL:-qwen-2.5-coder-7b-instruct}"
-TOKENIZER_NAME="${TOKENIZER_NAME:-Qwen/Qwen2.5-Coder-7B-Instruct}"
-BATCH_SIZE="${BATCH_SIZE:-100}"
+# first stage -> retrieval mode it reads, and the reranker inputs run on it
+declare -A FS_MODE=([code]=code_only [metadata_code]=metadata_plus_code [metadata_tags_code]=metadata_plus_code_with_tags)
+declare -A FS_RERANK=(
+  [metadata_code]="code_only code_metadata code_metadata_tags"   # Table 3 (+ Table 4 middle row)
+  [code]="code_only"                                            # Table 4 baseline, Fig. 2
+  [metadata_tags_code]="code_only"                              # Table 4
+)
 
-python rerank.py \
-  --dataset "$DATASET" \
-  --metadata_path "$METADATA_PATH" \
-  --first_stage_results "$FIRST_STAGE_RESULTS" \
-  --mode "${MODES[@]}" \
-  --llm_backend ida \
-  --llm_model "$LLM_MODEL" \
-  --tokenizer_name "$TOKENIZER_NAME" \
-  --top_k_in 100 --top_k_out 100 --batch_size "$BATCH_SIZE" \
-  --results_dir "results/reranking/llm_pointwise/${DATASET}"
+for ds in $DATASETS; do
+  meta=data/${ds}_enriched_metadata.jsonl
+  for r in $RETRIEVERS; do
+    for fs in metadata_code code metadata_tags_code; do
+      first=$(ls "$RUNS_DIR/retrieval/$ds/$r/${ds}_${FS_MODE[$fs]}_"*__*_ranked_results.json 2>/dev/null \
+              | grep -v "_${FS_MODE[$fs]}_with_tags_" | head -1 || true)
+      [ -n "$first" ] || { echo "Missing first stage $ds/$r/${FS_MODE[$fs]}: run scripts/run_retrieval.sh"; exit 1; }
+      echo "=== $ds / $r / first stage $fs: ${FS_RERANK[$fs]} ==="
+      python rerank.py --dataset "$ds" --metadata_path "$meta" --first_stage_results "$first" \
+        --mode ${FS_RERANK[$fs]} \
+        --llm_backend ida --llm_model "$LLM_MODEL" --tokenizer_name "$TOKENIZER" \
+        --ida_base_url "$LLM_BASE_URL" \
+        --top_k_in 100 --top_k_out 100 --max_input_tokens 8192 --batch_size "$CONCURRENCY" \
+        --results_dir "$RUNS_DIR/reranking/$ds/$r/$fs"
+    done
+  done
+done

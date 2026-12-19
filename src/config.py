@@ -20,7 +20,6 @@ class ExperimentConfig:
     measure_query_times: bool = True
     modes: Optional[List[str]] = None
     split: str = "test"
-    hyde_cache_dir: str = "data/generated/hyde"
 
     def __post_init__(self) -> None:
         if self.modes is None:

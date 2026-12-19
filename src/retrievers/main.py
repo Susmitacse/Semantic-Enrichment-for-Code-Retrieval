@@ -25,29 +25,25 @@ FIELD_CODE_REPRESENTATION_PREFIX = "field_code:"
 def map_representation_to_mode(retriever: str, representation: str) -> str:
     # Single-field-group ablations: field:<group> / field_code:<group>, where
     # <group> is a key under the dataset's field_groups in retrieval_fields.yaml.
-    if retriever in ["dense", "sparse", "rrf_dense_sparse"]:
+    if retriever in ["dense", "sparse"]:
         if representation.startswith(FIELD_REPRESENTATION_PREFIX):
             return f"field_{representation[len(FIELD_REPRESENTATION_PREFIX):]}_only"
         if representation.startswith(FIELD_CODE_REPRESENTATION_PREFIX):
             return f"field_{representation[len(FIELD_CODE_REPRESENTATION_PREFIX):]}_plus_code"
 
-    if retriever in ["dense", "sparse", "rrf_dense_sparse"]:
+    if retriever in ["dense", "sparse"]:
         mapping = {
             "metadata": "metadata_only",
             "metadata_tags": "metadata_only_with_tags",
-            "metadata_no_queries": "metadata_only_no_queries",
             "code": "code_only",
             "metadata_code": "metadata_plus_code",
             "metadata_tags_code": "metadata_plus_code_with_tags",
-            "doc2query": "doc2query_only",
-            "doc2query_code": "doc2query_plus_code",
         }
 
     elif retriever == "rrf":
         mapping = {
             "metadata_code": "rrf_metadata_code",
             "metadata_tags_code": "rrf_metadata_tags_code",
-            "doc2query_code": "rrf_doc2query_code",
         }
 
     else:
@@ -94,20 +90,12 @@ def parse_args() -> ExperimentConfig:
         "--retriever",
         type=str,
         default="dense",
-        choices=["dense", "sparse", "rrf", "rrf_dense_sparse", "hyde", "hyde_rrf_dense_sparse"],
+        choices=["dense", "sparse", "rrf"],
         help=(
-            "Retrieval algorithm: dense, sparse/BM25, "
-            "rrf for metadata-code fusion, rrf_dense_sparse for dense+sparse fusion, "
-            "hyde for Hypothetical Document Embeddings (--backend selects dense or "
-            "sparse HyDE), or hyde_rrf_dense_sparse to fuse dense-HyDE with "
-            "sparse-HyDE via RRF (requires generate_hyde.py to have been run first)." ),
-    )
-
-    parser.add_argument(
-        "--hyde_cache_dir",
-        type=str,
-        default="data/generated/hyde",
-        help="Only used with --retriever hyde. Directory of generate_hyde.py output.",
+            "Retrieval algorithm: dense, sparse (BM25), or rrf (reciprocal-rank "
+            "fusion of the code ranking and the description ranking; --backend "
+            "selects the dense or sparse retriever used for both rankings)."
+        ),
     )
 
     parser.add_argument(
@@ -115,7 +103,7 @@ def parse_args() -> ExperimentConfig:
         type=str,
         default="dense",
         choices=["dense", "sparse"],
-        help="Used with --retriever rrf or --retriever hyde. Selects dense or sparse backend.",
+        help="Used with --retriever rrf. Selects the dense or sparse backend.",
     )
 
     parser.add_argument(
@@ -123,9 +111,8 @@ def parse_args() -> ExperimentConfig:
         nargs="+",
         default=["metadata", "metadata_code", "code"],
         help=(
-            "Text representation to retrieve over: metadata, metadata_tags, "
-            "metadata_no_queries, code, metadata_code, metadata_tags_code, "
-            "doc2query, doc2query_code, or a single-field-group ablation "
+            "Text representation to retrieve over: code, metadata, metadata_tags, "
+            "metadata_code, metadata_tags_code, or a single-field-group ablation "
             "field:<group> / field_code:<group> (groups are defined per dataset "
             "under field_groups in src/retrievers/configs/retrieval_fields.yaml)."
         ),
@@ -158,22 +145,10 @@ def parse_args() -> ExperimentConfig:
     ensure_dir(args.cache_dir)
     ensure_dir(args.results_dir)
 
-    if args.retriever == "hyde":
-        # HyDE has exactly one fixed mode (hypothetical code vs. the code_only
-        # corpus index) -- --representation does not apply. Backend is baked
-        # into the mode name so dense-HyDE and bm25-HyDE never collide on the
-        # same output filename (the results filename doesn't otherwise encode
-        # retriever/backend, only retrieval_mode + embed_model).
-        mapped_modes = (
-            ["hyde_code_only_bm25"] if args.backend == "sparse" else ["hyde_code_only"]
-        )
-    elif args.retriever == "hyde_rrf_dense_sparse":
-        mapped_modes = ["hyde_code_only"]
-    else:
-        mapped_modes = [
-            map_representation_to_mode(args.retriever, rep)
-            for rep in args.representation
-        ]
+    mapped_modes = [
+        map_representation_to_mode(args.retriever, rep)
+        for rep in args.representation
+    ]
 
     return ExperimentConfig(
         dataset=args.dataset,
@@ -188,7 +163,6 @@ def parse_args() -> ExperimentConfig:
         measure_query_times=not args.no_per_query_timing,
         modes=mapped_modes,
         split=args.split,
-        hyde_cache_dir=args.hyde_cache_dir,
     )
 
 

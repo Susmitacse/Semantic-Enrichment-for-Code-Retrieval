@@ -22,7 +22,4 @@ psutil
 numpy
 pandas
 scipy
-scikit-learn
 matplotlib
-seaborn
-umap-learn             # only for analysis/plot_umap.py

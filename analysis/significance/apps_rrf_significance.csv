@@ -1,3 +1,0 @@
-family,dataset,baseline,comparison,metric,n_paired_queries,baseline_mean,comparison_mean,delta,t_stat,p_value_raw,n_comparisons_in_family,p_value_bonferroni,significant_at_0.05
-apps_rrf,apps,rrf_metadata_code,rrf_doc2query_code,ndcg_cut_10,3765,0.16641,0.15431,-0.0121,-3.42728,0.000616,2,0.001232,True
-apps_rrf,apps,rrf_metadata_code,rrf_doc2query_code,ndcg_cut_1,3765,0.10252,0.09004,-0.01248,-3.03083,0.002455,2,0.004911,True

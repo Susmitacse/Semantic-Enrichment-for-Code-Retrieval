@@ -1,4 +1,0 @@
-# python scripts/run_experiment.py --config configs/hyde_generation_apps.yaml
-stage: hyde_generation
-dataset: apps
-output_dir: data/generated/hyde

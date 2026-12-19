@@ -4,20 +4,13 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 
-# Generated outputs, caches and logs (recreated by the scripts)
+# Runs, caches and logs (recreated by the scripts)
+runs/
 cache/
-retrieval_results/
-results/
-reranking_results/
-RERANK/
 logs/
-checkpoints/
-models/
 
-# Full Synthetic-Text2SQL files: larger than GitHub's 100 MB limit.
-# data/samples/ holds a 300-record excerpt of each; see data/README.md.
-data/text_to_code/synthetic-text2sql_enriched_metadata.jsonl
-data/generated/doc2query/synthetic-text2sql_doc2query.jsonl
+# Unpacked annotations (the .jsonl.gz files are committed)
+data/*.jsonl
 
 # OS / editor
 .DS_Store

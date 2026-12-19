@@ -3,33 +3,34 @@
 Test split of each dataset: APPS 3,765 queries, Synthetic-Text2SQL 5,851
 queries. Significance: paired t-test over queries, Bonferroni-corrected;
 `*` p < .05, `**` p < .01, `***` p < .001, no star = not significant. Full
-tables (all metrics, all comparisons) are in `analysis/`; see
-[analysis/README.md](analysis/README.md).
+tables (all metrics, all comparisons) are in [`analysis/results/`](analysis/results);
+see the main [README](README.md#reproduce-the-paper) for how each is produced.
 
 ## 1. First-stage retrieval: code vs. metadata + code
 
-NDCG@10. Source: `analysis/significance/ablation_heatmap/retrieval_significance.csv`.
+NDCG@10 (Table 2). Source: `analysis/results/table2_retrieval.md`.
 
 | Retriever | APPS: code | APPS: metadata + code | Text2SQL: code | Text2SQL: metadata + code |
 |---|---:|---:|---:|---:|
 | e5-base-v2 | 0.115 | 0.189 *** | 0.547 | 0.699 *** |
 | BGE-M3 | 0.147 | 0.269 *** | 0.480 | 0.670 *** |
-| jina-code-embeddings-0.5b | 0.836 | 0.845 | 0.684 | 0.749 *** |
-| SFR-Embedding-Code-400M_R | 0.496 | 0.587 *** | 0.642 | 0.728 *** |
+| jina-code-embeddings-0.5b | 0.836 | 0.845 * | 0.684 | 0.749 *** |
 | CodeRankEmbed | 0.234 | 0.321 *** | 0.643 | 0.741 *** |
 | BM25 | 0.010 | 0.142 *** | 0.173 | 0.662 *** |
 
 Adding the generated metadata to the indexed code improves retrieval for every
-retriever on both datasets; the improvement is significant in 11 of 12 cases
-(the exception is jina-code on APPS, which is already at 0.84).
-The single-field ablation (`analysis/field_ablation/field_ablation_tables.md`)
+retriever on both datasets, significantly in all 10 cases (Bonferroni over the
+3 metrics of Table 2). The smallest gain is jina-code on APPS (+0.009 from an
+already high 0.836), which is not significant under the stricter 42-comparison
+correction of Fig. 3.
+The single-field ablation (Fig. 3, `analysis/results/fig3_retrieval_significance.csv`)
 shows that the input/output description carries most of the gain on APPS, and
 the "what it does" description and query variants on Synthetic-Text2SQL.
 
 ## 2. Reranking: what the reranker sees
 
 Qwen2.5-Coder-7B pointwise reranking of the top-100 from the metadata + code
-first stage. NDCG@10. Source: `analysis/significance/rerank_inputs_coder7b/table.md`.
+first stage. NDCG@10 (Table 3). Source: `analysis/results/table3_reranker_inputs.md`.
 
 | Retriever | APPS: code | APPS: code + metadata + tags | Text2SQL: code | Text2SQL: code + metadata + tags |
 |---|---:|---:|---:|---:|
@@ -46,7 +47,7 @@ first stage alone (section 1), reranking with code + metadata + tags raises
 NDCG@10 for every retriever except jina-code on APPS (e.g. e5-base-v2: APPS
 0.189 → 0.464, Text2SQL 0.699 → 0.754). A metadata-enriched first stage also
 helps a reranker that sees only the code
-(`analysis/significance/code_only_rerank_first_stage/table.md`).
+(Table 4, `analysis/results/table4_code_only_reranking.md`).
 
 ## 3. Annotation cost and efficiency
 
@@ -64,7 +65,7 @@ Qwen2.5-Coder-14B-Instruct.
 
 Token counts were obtained by re-tokenizing the generation prompts and the
 saved outputs with the model's tokenizer
-(`analysis/estimate_metadata_generation_cost.py`); retries are not included.
+(`analysis/annotation_cost.py`); retries are not included.
 Generation ran on a non-billed, university-hosted vLLM server, so there is no
 monetary cost to report, and wall-clock generation time was not logged for
 these runs.
@@ -75,7 +76,7 @@ these runs.
 |---|---:|---:|
 | Mean annotation length | 346 tokens (≈ 1,450 characters) | 189 tokens (≈ 830 characters) |
 | Mean document length | 179 tokens | 31 tokens |
-| Annotation / document | 1.9× | 6.1× |
+| Annotation / document | 1.9× | 6.0× |
 
 ### Index size
 
@@ -92,7 +93,6 @@ these runs.
 | Retriever | APPS: code → metadata + code | Text2SQL: code → metadata + code |
 |---|---|---|
 | BGE-M3 | 78 s → 181 s | 232 s → 845 s |
-| SFR-Embedding-Code-400M_R | 138 s → 289 s | 224 s → 987 s |
 | CodeRankEmbed | 55 s → 103 s | 81 s → 374 s |
 | e5-base-v2 | – | 73 s → 297 s |
 

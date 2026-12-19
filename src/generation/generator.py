@@ -8,8 +8,6 @@ from src.config import DEFAULT_GEN_MODEL
 from src.generation.json_parser import safe_json_parse
 from src.generation.metadata_schema import normalize_generated_metadata
 from src.generation.metadata_prompts import build_metadata_generation_prompt
-from src.baselines.doc2query_prompt_loader import build_doc2query_generation_prompt
-from src.baselines.hyde_prompt_loader import build_hyde_generation_prompt
 from src.utils.cost_tracking import CostTracker
 from src.utils.retry import DEFAULT_MAX_RETRIES, DEFAULT_RETRY_WAIT_SECONDS, call_with_retry
 
@@ -43,7 +41,7 @@ class APIGenerator:
 
         if backend == "ida":
             self.client = OpenAI(
-                base_url="http://api.llm.apps.os.dcs.gla.ac.uk/v1",
+                base_url=os.environ.get("LLM_BASE_URL", "http://api.llm.apps.os.dcs.gla.ac.uk/v1"),
                 api_key=os.environ["IDA_LLM_API_KEY"],
             )
         else:
@@ -114,8 +112,7 @@ def _call_llm_raw(
     retry_wait_seconds: float = DEFAULT_RETRY_WAIT_SECONDS,
 ) -> str:
     """
-    Single instrumentation point for every generation LLM call (metadata,
-    doc2query, HyDE). Any future generation function should route through here
+    Single instrumentation point for every metadata-generation LLM call. Any future generation function should route through here
     so token usage/latency is recorded consistently.
 
     Retries on transient errors (IDA model cold-start 503s, rate limits,
@@ -251,147 +248,6 @@ def generate_metadata_batch(
         futures = [
             executor.submit(run_one, idx, full_text)
             for idx, full_text in enumerate(full_texts)
-        ]
-
-        for future in as_completed(futures):
-            future.result()
-
-    return results
-
-
-def generate_doc2query(
-    generator,
-    full_text: str,
-    max_input_chars: int,
-    max_new_tokens: int,
-    task_type: str = "text_to_code",
-    dataset: str = "",
-    cost_tracker: Optional[CostTracker] = None,
-) -> Dict[str, Any]:
-    """
-    Generate Doc2Query-style pseudo-queries for one corpus document.
-
-    Returns the parsed JSON, expected to be shaped:
-        {"doc2query": {"queries": [q1, q2, q3, q4, q5]}}
-    """
-    if max_input_chars is not None and max_input_chars > 0:
-        model_input_text = full_text[:max_input_chars]
-    else:
-        model_input_text = full_text
-
-    prompt = build_doc2query_generation_prompt(
-        doc_text=model_input_text,
-        task_type=task_type,
-        dataset=dataset,
-    )
-
-    return _call_llm_and_parse_json(
-        generator=generator,
-        prompt=prompt,
-        max_new_tokens=max_new_tokens,
-        cost_tracker=cost_tracker,
-        call_tag="doc2query",
-    )
-
-
-def generate_doc2query_batch(
-    generator,
-    full_texts: List[str],
-    max_input_chars: int,
-    max_new_tokens: int,
-    task_type: str = "text_to_code",
-    dataset: str = "",
-    cost_tracker: Optional[CostTracker] = None,
-):
-    results = [None] * len(full_texts)
-
-    def run_one(idx: int, full_text: str):
-        try:
-            results[idx] = generate_doc2query(
-                generator=generator,
-                full_text=full_text,
-                max_input_chars=max_input_chars,
-                max_new_tokens=max_new_tokens,
-                task_type=task_type,
-                dataset=dataset,
-                cost_tracker=cost_tracker,
-            )
-        except Exception as e:
-            results[idx] = {
-                "generation_error": str(e)
-            }
-
-    with ThreadPoolExecutor(max_workers=len(full_texts)) as executor:
-        futures = [
-            executor.submit(run_one, idx, full_text)
-            for idx, full_text in enumerate(full_texts)
-        ]
-
-        for future in as_completed(futures):
-            future.result()
-
-    return results
-
-def generate_hyde_code(
-    generator,
-    query_text: str,
-    max_new_tokens: int,
-    task_type: str = "text_to_code",
-    dataset: str = "",
-    cost_tracker: Optional[CostTracker] = None,
-) -> str:
-    """
-    Generate one HyDE hypothetical document (plausible code/SQL) for a query.
-
-    Unlike metadata/doc2query generation, this is query-side (input is the
-    search query, not a corpus document) and the output is plain code/SQL text,
-    not structured JSON -- wrapping code in JSON risks escaping/mangling it.
-    """
-    prompt = build_hyde_generation_prompt(
-        query_text=query_text,
-        task_type=task_type,
-        dataset=dataset,
-    )
-
-    raw = _call_llm_raw(
-        generator=generator,
-        prompt=prompt,
-        max_new_tokens=max_new_tokens,
-        cost_tracker=cost_tracker,
-        call_tag="hyde",
-    )
-
-    return _strip_code_fences(raw)
-
-
-def generate_hyde_code_batch(
-    generator,
-    query_texts: List[str],
-    max_new_tokens: int,
-    task_type: str = "text_to_code",
-    dataset: str = "",
-    cost_tracker: Optional[CostTracker] = None,
-) -> List[str]:
-    results: List[str] = [""] * len(query_texts)
-
-    def run_one(idx: int, query_text: str):
-        try:
-            results[idx] = generate_hyde_code(
-                generator=generator,
-                query_text=query_text,
-                max_new_tokens=max_new_tokens,
-                task_type=task_type,
-                dataset=dataset,
-                cost_tracker=cost_tracker,
-            )
-        except Exception as e:
-            results[idx] = ""
-            print(f"[hyde] generation failed: {repr(e)}")
-
-    with ThreadPoolExecutor(max_workers=len(query_texts)) as executor:
-        futures = [
-            executor.submit(run_one, idx, query_text)
-            for idx, query_text in enumerate(query_texts)
         ]
 
         for future in as_completed(futures):

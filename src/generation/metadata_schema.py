@@ -78,7 +78,7 @@ def normalize_generated_metadata(metadata: Dict[str, Any], task_type: str) -> Di
     list) so a downstream field-path lookup in text_builder.py finds the
     content instead of silently treating it as missing.
 
-    Only called from generate_metadata() -- doc2query/HyDE parse their own
+    Only called from generate_metadata() -- other generators parse their own
     (differently-shaped) JSON and don't go through this.
     """
     if not isinstance(metadata, dict) or "generation_error" in metadata:

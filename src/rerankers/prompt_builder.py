@@ -2,7 +2,7 @@
 Pointwise yes/no reranking prompt construction and token-budget truncation.
 
 Prompt templates live in prompts/reranking/<mode>.txt (not hardcoded here),
-matching the convention used for metadata/doc2query/HyDE generation prompts.
+matching the convention used for metadata generation prompts.
 
 Truncation policy:
   1. Keep QUERY and the answer instruction fixed.

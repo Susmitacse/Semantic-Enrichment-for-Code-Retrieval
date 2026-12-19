@@ -1,237 +1,238 @@
-# Metadata-Enriched Code Retrieval and Reranking
+<div align="center">
 
-Code, prompts, generated metadata and results for our study of whether
-**LLM-generated, document-side metadata** improves first-stage **code / SQL
-retrieval** and **LLM reranking**.
+# Semantic Enrichment for Code Retrieval
+### Bridging the Natural Language–Code Gap
 
-Each corpus document (a code solution or an SQL query) is annotated once,
-offline, by an LLM with structured metadata: a natural-language description of
-what it does, its input/output or database elements, tags, and possible search
-queries. The metadata is indexed together with the code, and can also be shown
-to an LLM reranker next to the code. Queries are never changed.
+Code, prompts, LLM annotations and results for the ECIR 2027 paper
 
-```
- offline, once per document:
-   code / SQL ──► Qwen2.5-Coder-14B ──► metadata ──► index (code | code + metadata | ...)
+[Quick start](#quick-start) •
+[Reproduce the paper](#reproduce-the-paper) •
+[Repository layout](#repository-layout) •
+[Results](RESULTS.md)
 
- online, per query:
-   query ──► first-stage retriever ──► top-100 ──► Qwen2.5-Coder-7B reranker ──► final ranking
-                                                   (sees code, or code + metadata (+ tags))
-```
-
-| Stage | What | Models |
-|---|---|---|
-| 1. Metadata generation | Structured JSON metadata per corpus document | Qwen2.5-Coder-14B-Instruct |
-| 2. First-stage retrieval | Dense, sparse and RRF retrieval over different text representations | e5-base-v2, BGE-M3, jina-code-embeddings-0.5b, SFR-Embedding-Code-400M_R, CodeRankEmbed, BM25 |
-| 3. Reranking | Pointwise yes/no relevance judgement of the top-100 | Qwen2.5-Coder-7B-Instruct |
-
-**Datasets** (from the [CoIR](https://github.com/CoIR-team/coir) benchmark, test split):
-
-| Dataset | Task | Corpus documents | Test queries |
-|---|---|---:|---:|
-| APPS | text → Python code | 8,765 | 3,765 |
-| Synthetic-Text2SQL | text → SQL | 105,851 | 5,851 |
-
-Headline results and the annotation cost / efficiency numbers are in
-**[RESULTS.md](RESULTS.md)**.
+</div>
 
 ---
 
-## Repository layout
+## 💡 The idea
+
+Natural-language queries and source code use different vocabularies. We ask an
+LLM to describe every corpus document **once, offline**: what it does, how it
+works, its input/output (or the tables it uses), and a few tags. We then use
+that annotation in both retrieval stages:
 
 ```
-generate_metadata.py      Stage 1: metadata generation (entry point)
-retrieve.py               Stage 2: first-stage retrieval (entry point)
-rerank.py                 Stage 3: LLM pointwise reranking (entry point)
-generate_doc2query.py     Baseline: doc2query query generation
-generate_hyde.py          Baseline: HyDE hypothetical-document generation
-
-prompts/                  All prompt templates (metadata, reranking, doc2query, HyDE)  -> prompts/README.md
-src/
-  generation/             metadata generation: runner, LLM call, prompt building, JSON/schema repair
-  retrievers/             dense (FAISS), BM25 (bm25s) and RRF retrievers; text builder that assembles
-                          each representation; configs/retrieval_fields.yaml defines the field groups
-  rerankers/              pointwise reranker, metadata-field formatting, prompt construction/truncation
-  baselines/              doc2query and HyDE generation and retrieval
-  llms/                   shared LLM client (OpenAI-compatible API, local Hugging Face, HF Inference)
-  utils/                  metrics, cost/latency tracking, retries, IO
-scripts/                  shell wrappers that reproduce the experiment grids; YAML config runner
-configs/                  example YAML configs, one per stage
-data/                     generated metadata, doc2query and HyDE outputs  -> data/README.md
-analysis/                 significance tests, tables, figure scripts and their outputs  -> analysis/README.md
-RESULTS.md                headline results, annotation cost and efficiency
+                  ┌─────────────────────────────┐
+  corpus code ───▶│ 1. Annotate                 │───▶ Code | Description | Tags
+                  │    Qwen2.5-Coder-14B,       │
+                  │    one call per document    │
+                  └─────────────────────────────┘
+                                 │
+        query ───────────────────┼─────────────────────────────┐
+                                 ▼                             ▼
+                  ┌─────────────────────────────┐  ┌─────────────────────────────┐
+                  │ 2. First-stage retrieval    │  │ 3. Rerank the top-100       │
+                  │    E5 · BGE-M3 · Jina-Code  │─▶│    Qwen2.5-Coder-7B, yes/no │───▶ ranking
+                  │    CodeRankEmbed · BM25     │  │    P(yes) / (P(yes)+P(no))  │
+                  │    over Code or Code|Desc   │  │    sees Code or Code|Desc|T │
+                  └─────────────────────────────┘  └─────────────────────────────┘
 ```
 
-## Setup
+Datasets (from [CoIR](https://github.com/CoIR-team/coir)): **APPS** (8,765
+documents, 3,765 test queries) and **Synthetic-Text2SQL** (105,851 documents,
+5,851 test queries). They are downloaded from Hugging Face automatically.
 
-Tested with Python 3.10 on Linux, with one NVIDIA GPU (RTX A6000 / RTX 5000 Ada)
-for the dense encoders.
+**Notation:** C = code · D = description · T = tags · DC / DTC = description
+(+ tags) + code · WC / IOC / QC / DBC / OTC = one description field + code ·
+RRF = rank fusion of the C and D rankings.
+
+---
+
+<a id="quick-start"></a>
+
+## 🚀 Quick start
+
+**1. Clone and install** (Python 3.10+; a GPU is needed only for the dense retrievers)
 
 ```bash
+git clone https://github.com/Susmitacse/Code-Retrieval-Prompts.git
+cd Code-Retrieval-Prompts
+
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-The CoIR datasets are downloaded from Hugging Face on first use.
-
-**LLM access.** Metadata generation and reranking call an OpenAI-compatible
-completions endpoint. In our experiments this was a university-hosted vLLM
-gateway; its key is read from
+**2. Unpack the annotations** (the exact ones used in the paper)
 
 ```bash
-export IDA_LLM_API_KEY=...            # key for the OpenAI-compatible endpoint
+gunzip -k data/*.jsonl.gz
+# -> data/apps_enriched_metadata.jsonl                (8,765 records)
+# -> data/synthetic-text2sql_enriched_metadata.jsonl  (105,851 records)
 ```
 
-For reranking, point `--ida_base_url` at your own server (for example a local
-`vllm serve Qwen/Qwen2.5-Coder-7B-Instruct`). Without an endpoint, all
-generation scripts and `rerank.py` accept `--llm_backend local_hf`, which loads
-the model with Hugging Face `transformers` and runs it locally (add
-`--tokenizer_name` if it differs from the model name). `rerank.py` also
-supports `--llm_backend hf_text` / `hf_chat` (Hugging Face Inference Providers,
-needs `HF_TOKEN`).
+**3. Try one run** (BM25 on a CPU, a couple of minutes)
 
-You do **not** need an LLM to reproduce the retrieval experiments: the
-generated APPS metadata is included in `data/`, and the Synthetic-Text2SQL
-metadata can be regenerated (see [data/README.md](data/README.md)).
+```bash
+python retrieve.py --dataset apps \
+  --metadata_path data/apps_enriched_metadata.jsonl \
+  --retriever sparse --representation code metadata_code \
+  --results_dir runs/retrieval/apps/bm25
+```
+
+Expected NDCG@10: **0.010** with the code only and **0.142** with the
+description added: the BM25 row of Table 2.
 
 ---
 
-## 1. Metadata generation
+<a id="reproduce-the-paper"></a>
+
+## 📊 Reproduce the paper
+
+| Paper | What it shows | Script | Output |
+|---|---|---|---|
+| Table 2 | Code vs. Code\|Desc first-stage retrieval | `analysis/retrieval_significance.py` | `analysis/results/table2_retrieval.{md,csv}` |
+| Fig. 2 | Retrieval and reranking: code vs. description pipeline | `analysis/plot_fig2_stage_bars.py` | `analysis/figures/fig2_<dataset>_stage_bars.{pdf,png}` |
+| Fig. 3 | Every representation × retriever (nDCG@10, R@100) | `analysis/plot_fig3_heatmap.py` | `analysis/figures/fig3_<dataset>_ndcg_cut_10_recall_100.{pdf,png}` |
+| Table 3 | What the reranker sees (C vs. DC vs. DTC) | `analysis/table3_reranker_inputs.py` | `analysis/results/table3_reranker_inputs.{md,csv}` |
+| Table 4 | A code-only reranker on different first stages | `analysis/table4_code_only_reranking.py` | `analysis/results/table4_code_only_reranking.{md,csv}` |
+| Efficiency | Calls, tokens, annotation length, index size, timing | `analysis/annotation_cost.py` | `analysis/results/annotation_cost.md` |
+
+The committed `analysis/results/` and `analysis/figures/` are the outputs
+behind the paper, so they can be inspected without running anything.
+
+### Step 1: first-stage retrieval (Table 2, Figs. 2–3)
 
 ```bash
-python generate_metadata.py \
-  --dataset apps \
-  --gen_model qwen-2.5-coder-14b-instruct \
-  --output_dir data/text_to_code/apps_w_io \
-  --max_input_chars -1 \
-  --max_new_tokens 500
-
-python generate_metadata.py \
-  --dataset synthetic-text2sql \
-  --gen_model qwen-2.5-coder-14b-instruct \
-  --output_dir data/text_to_code \
-  --max_input_chars -1 \
-  --max_new_tokens 500
+bash scripts/run_retrieval.sh
 ```
 
-One LLM call per corpus document, with a dataset-specific prompt
-(`prompts/metadata/<task_type>/<dataset>.txt`). The output is a JSONL file with
-one record per document: `{"doc_id", "code", "metadata": {...}}`. Runs are
-resumable: a rerun only processes documents that are missing or failed.
+This runs the 5 retrievers × 15 representations (C, D, DT, DC, DTC, 4
+field-only, 4 field + code, 2 RRF) on both datasets into `runs/retrieval/`.
+The encoders are fetched from Hugging Face: `intfloat/e5-base-v2`,
+`BAAI/bge-m3`, `jinaai/jina-code-embeddings-0.5b`, `nomic-ai/CodeRankEmbed`.
 
-Metadata fields:
+> ⏱️ BM25 takes minutes on a CPU; a dense retriever takes hours per dataset on
+> one GPU (Text2SQL has 105K documents to encode for each representation).
+> Run a subset with
+> `DATASETS="apps" RETRIEVERS="bm25 e5-base" bash scripts/run_retrieval.sh`.
+> `BATCH_SIZE=64` speeds up encoding on a large GPU.
 
-| APPS (text → code) | Synthetic-Text2SQL (text → SQL) |
-|---|---|
-| `what_it_does` (high level / implementation / algorithm) | `what_it_does` (high level / SQL logic / result) |
-| `input_output` (formats + examples) | `database_elements` (tables, columns) |
-| `algorithm_tags` | `sql_operation_tags` |
-| `query_variants` | `query_variants` |
+### Step 2: LLM reranking (Tables 3–4, Fig. 2)
 
-## 2. First-stage retrieval
+The reranker is called through an **OpenAI-compatible completions endpoint**
+that returns token log-probabilities, for example a [vLLM](https://docs.vllm.ai) server:
 
 ```bash
-python retrieve.py \
-  --dataset apps \
-  --metadata_path data/text_to_code/apps_w_io/apps_enriched_metadata.jsonl \
-  --encoder_model intfloat/e5-base-v2 \
-  --retriever dense \
-  --representation code metadata metadata_code metadata_tags_code \
-  --results_dir retrieval_results/apps/e5-base
+# on a GPU machine
+vllm serve Qwen/Qwen2.5-Coder-7B-Instruct --served-model-name qwen-2.5-coder-7b-instruct
+
+export IDA_LLM_API_KEY=EMPTY      # whatever key your endpoint expects
+LLM_BASE_URL=http://localhost:8000/v1 bash scripts/run_reranking.sh
 ```
 
-`--retriever`: `dense` (FAISS, exact inner-product search), `sparse` (BM25 via
-`bm25s`, Lucene variant, k1 = 1.5, b = 0.75), `rrf` (reciprocal-rank fusion of
-a code ranking and a metadata ranking from the same encoder),
-`rrf_dense_sparse`, `hyde`, `hyde_rrf_dense_sparse`.
+For every retriever and dataset this reranks the top-100 of:
 
-`--representation` is the text indexed for each document (several can be given
-in one run):
-
-| Value | Indexed text | Label in the figures |
+| First stage | Reranker sees | Used in |
 |---|---|---|
-| `code` | code only (baseline) | Code |
-| `metadata` | generated description only | Desc |
-| `metadata_tags` | description + tags | Desc+Tags |
-| `metadata_code` | description + code (**proposed for retrieval**) | Code+Desc |
-| `metadata_tags_code` | description + tags + code | Code+Desc+Tags |
-| `field:<group>` | one metadata field group only | field ablation |
-| `field_code:<group>` | one metadata field group + code | field ablation |
-| `doc2query`, `doc2query_code` | doc2query queries (+ code) | baseline |
+| Code\|Desc | Code · Code\|Desc · Code\|Desc\|Tags | Table 3, Table 4, Fig. 2 |
+| Code | Code | Table 4, Fig. 2 |
+| Code\|Desc\|Tags | Code | Table 4 |
 
-Field groups (`src/retrievers/configs/retrieval_fields.yaml`): APPS
-`what_it_does`, `input_output`, `query_variants`, `tags`; Synthetic-Text2SQL
-`what_it_does`, `query_variants`, `database_elements`, `operation_tags`.
+> ⏱️ One run scores 376,500 (APPS) or 585,100 (Text2SQL) query–document pairs:
+> about 1–4 h with the 7B model at 100 parallel requests. `CONCURRENCY`,
+> `DATASETS` and `RETRIEVERS` control the load; `LLM_MODEL` and `TOKENIZER`
+> select another reranker.
 
-Encoders (`--encoder_model`): `intfloat/e5-base-v2`, `BAAI/bge-m3`,
-`jinaai/jina-code-embeddings-0.5b`, `Salesforce/SFR-Embedding-Code-400M_R`,
-`nomic-ai/CodeRankEmbed`. E5 gets its `query: ` / `passage: ` prefixes and
-CodeRankEmbed its required query prefix (`Represent this query for searching
-relevant code: `); the other models take raw text.
-
-Each run writes, per representation, `*_ranked_results.json` (the ranking for
-every query), `*_metrics.json` (NDCG, MAP, Recall and P at 1, 3, 5, 10, 100 and
-1000, plus timing: corpus encoding, index build, per-query encoding and search
-latency with p50/p95/p99) and a debug file with the top-20 of a few queries.
-
-## 3. Reranking
+### Step 3: tables, tests and figures (CPU, a few minutes)
 
 ```bash
-python rerank.py \
-  --dataset apps \
-  --metadata_path data/text_to_code/apps_w_io/apps_enriched_metadata.jsonl \
-  --first_stage_results retrieval_results/apps/e5-base/apps_metadata_plus_code_intfloat__e5-base-v2_ranked_results.json \
-  --mode code_only code_metadata code_metadata_tags \
-  --llm_backend ida --llm_model qwen-2.5-coder-7b-instruct \
-  --tokenizer_name Qwen/Qwen2.5-Coder-7B-Instruct \
-  --top_k_in 100 --top_k_out 100 --batch_size 100 \
-  --results_dir results/reranking/apps/e5-base
+bash scripts/reproduce_paper.sh
 ```
 
-Each (query, candidate) pair is judged independently with a yes/no prompt. The
-candidate's score is P(yes) / (P(yes) + P(no)) from the next-token
-log-probabilities, and the top-100 is re-sorted by that score.
+Significance is a paired t-test over queries, Bonferroni-corrected within each
+family (Table 2: 3 metrics; Fig. 3: 14 representations × 3 metrics per
+retriever; Tables 3–4: 2 comparisons). Per-query scores are recomputed from the
+saved rankings with `pytrec_eval`.
 
-| `--mode` | Reranker sees |
-|---|---|
-| `code_only` | query + candidate code (baseline) |
-| `code_metadata` | query + code + generated description |
-| `code_metadata_tags` | query + code + description + tags (**proposed for reranking**) |
+### Optional: regenerate the annotations
 
-`--batch_size` is the number of concurrent LLM requests; it does not change the
-scores.
-
-## Reproducing the paper experiments
-
-| Experiment | Command |
-|---|---|
-| Retrieval, any encoder and representations | `scripts/run_retrieval.sh <dataset> <metadata_path> <encoder> <retriever> <representations...>` |
-| Retrieval, RRF and field ablation for the code encoders (SFR, CodeRankEmbed) | `scripts/run_code_retrievers.sh` |
-| Single-field ablation, all 6 retrievers, both datasets | `scripts/run_field_ablation.sh` |
-| Reranking grid (Qwen2.5-Coder-7B, all retrievers and reranker inputs) | `scripts/run_reranking_scheduler.sh` (one run: `scripts/run_reranking.sh`) |
-| Significance tests, tables and figures | see [analysis/README.md](analysis/README.md) |
-
-Each script's header documents its arguments. Every stage can also be run from
-a YAML file that spells out its flags (examples in `configs/`):
+The shipped annotations make this unnecessary. To create them again with
+Qwen2.5-Coder-14B-Instruct behind an OpenAI-compatible endpoint:
 
 ```bash
-python scripts/run_experiment.py --config configs/retrieval_apps_e5base.yaml
-python scripts/run_experiment.py --config configs/reranking_apps_e5base.yaml --dry_run   # print the command only
+export IDA_LLM_API_KEY=...                    # endpoint key
+export LLM_BASE_URL=http://localhost:8000/v1
+python generate_metadata.py --dataset apps \
+  --gen_model qwen-2.5-coder-14b-instruct --output_dir data \
+  --max_input_chars -1 --max_new_tokens 500
 ```
 
-Generated outputs (`cache/`, `retrieval_results/`, `results/`, `RERANK/`,
-`logs/`) are not tracked; the commands above recreate them.
+Generation is resumable (finished documents are skipped) and also works with a
+local model (`--llm_backend local_hf --gen_model Qwen/Qwen2.5-Coder-14B-Instruct`).
+Another server or model version will give slightly different annotations.
 
-## Evaluation and statistics
+---
 
-Metrics are computed with `pytrec_eval` against the CoIR relevance judgements.
-Significance is a two-sided paired t-test over queries
-(`scipy.stats.ttest_rel`) with Bonferroni correction within each family of
-comparisons (each table states its family). All test outputs are in
-`analysis/significance/` and `analysis/field_ablation/`.
+<a id="repository-layout"></a>
 
-## Prompts
+## 🗂️ Repository layout
 
-All prompt templates are plain-text files in [`prompts/`](prompts/README.md):
-metadata generation (one per dataset), the three reranking prompts, and the
-doc2query and HyDE baseline prompts.
+```
+├── retrieve.py               first-stage retrieval (dense / BM25 / RRF)
+├── rerank.py                 LLM pointwise reranking
+├── generate_metadata.py      LLM annotation of the corpus
+├── scripts/
+│   ├── run_retrieval.sh      every first-stage run in the paper
+│   ├── run_reranking.sh      every reranking run in the paper
+│   └── reproduce_paper.sh    tables, significance tests, figures
+├── prompts/                  annotation and reranking prompts    → prompts/README.md
+├── data/                     the annotations used in the paper   → data/README.md
+├── src/
+│   ├── generation/           annotation generation
+│   ├── retrievers/           dense, BM25, RRF; document text per representation
+│   │   └── configs/retrieval_fields.yaml   annotation fields that form D, T and the field groups
+│   ├── rerankers/            prompt building, field selection, pointwise scoring
+│   ├── llms/                 OpenAI-compatible / local LLM client
+│   └── runner.py, config.py, utils/
+├── analysis/                 paper tables and figures
+│   ├── results/              Tables 2–4 and the Fig. 3 data (committed)
+│   └── figures/              Figs. 2–3 (committed)
+├── RESULTS.md                headline numbers and the cost / efficiency report
+└── requirements.txt
+```
+
+Runs are written to `runs/` (git-ignored), one folder per setting:
+
+```
+runs/retrieval/<dataset>/<retriever>/<dataset>_<mode>_<encoder>_{ranked_results,metrics}.json
+runs/reranking/<dataset>/<retriever>/<first_stage>/<dataset>_<reranker_input>_..._{reranked_results,metrics}.json
+```
+
+Each `*_metrics.json` holds NDCG / MAP / Recall / Precision at 1–1000 plus
+timing and index-size measurements. The analysis scripts read `runs/`; set
+`RUNS_DIR=/path/to/runs` to use another copy.
+
+---
+
+## 📝 Notes
+
+- **Annotation cost and efficiency** (LLM calls, tokens, annotation length,
+  index size, encoding time, query latency) are reported in
+  [RESULTS.md](RESULTS.md#3-annotation-cost-and-efficiency).
+- **Exactness.** Rerunning retrieval reproduces the committed numbers, except
+  the BM25 RRF runs, which differ by at most 0.001 (APPS: 0.0954 vs. 0.0958)
+  because they were produced with an earlier version of the fusion code.
+  Reranking uses greedy next-token log-probabilities and is deterministic up to
+  server-side numerical noise.
+- **Failed annotations** (APPS 10, Text2SQL 1,792 documents) are kept with a
+  `generation_error` field; those documents are indexed by their code alone.
+
+## 📖 Citation
+
+```bibtex
+@inproceedings{semantic-enrichment-code-retrieval-2027,
+  title     = {Semantic Enrichment for Code Retrieval: Bridging Natural Language--Code Gap},
+  booktitle = {Advances in Information Retrieval: 49th European Conference on IR Research (ECIR 2027)},
+  year      = {2027}
+}
+```

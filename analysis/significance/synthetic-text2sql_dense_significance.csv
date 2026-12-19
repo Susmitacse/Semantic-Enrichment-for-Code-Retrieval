@@ -1,9 +1,0 @@
-family,dataset,baseline,comparison,metric,n_paired_queries,baseline_mean,comparison_mean,delta,t_stat,p_value_raw,n_comparisons_in_family,p_value_bonferroni,significant_at_0.05
-synthetic-text2sql_dense,synthetic-text2sql,code_only,metadata_only_no_queries,ndcg_cut_10,5851,0.54423,0.50096,-0.04327,-21.08107,0.0,8,0.0,True
-synthetic-text2sql_dense,synthetic-text2sql,code_only,metadata_only_no_queries,ndcg_cut_1,5851,0.11759,0.05127,-0.06631,-16.87977,0.0,8,0.0,True
-synthetic-text2sql_dense,synthetic-text2sql,code_only,doc2query_only,ndcg_cut_10,5851,0.54423,0.66375,0.11952,29.90441,0.0,8,0.0,True
-synthetic-text2sql_dense,synthetic-text2sql,code_only,doc2query_only,ndcg_cut_1,5851,0.11759,0.376,0.25842,36.56865,0.0,8,0.0,True
-synthetic-text2sql_dense,synthetic-text2sql,code_only,doc2query_plus_code,ndcg_cut_10,5851,0.54423,0.68642,0.14219,37.8228,0.0,8,0.0,True
-synthetic-text2sql_dense,synthetic-text2sql,code_only,doc2query_plus_code,ndcg_cut_1,5851,0.11759,0.38814,0.27055,38.18051,0.0,8,0.0,True
-synthetic-text2sql_dense,synthetic-text2sql,code_only,hyde,ndcg_cut_10,5851,0.54423,0.56892,0.0247,7.31993,0.0,8,0.0,True
-synthetic-text2sql_dense,synthetic-text2sql,code_only,hyde,ndcg_cut_1,5851,0.11759,0.13211,0.01453,3.19025,0.001429,8,0.011432,True

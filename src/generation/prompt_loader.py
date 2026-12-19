@@ -50,29 +50,12 @@ DATASET_PROMPT_MAP = {
     "synthetictextsql": "text_to_sql/synthetic_text2sql.txt",
     "text2sql": "text_to_sql/synthetic_text2sql.txt",
     "spider": "text_to_sql/synthetic_text2sql.txt",
-
-    # code-to-code
-    "codetransoceandl": "code_to_code/codetrans_dl.txt",
-    "codetransdl": "code_to_code/codetrans_dl.txt",
-    "codetransdlretrieval": "code_to_code/codetrans_dl.txt",
-
-    "codetransoceancontest": "code_to_code/codetrans_contest.txt",
-    "codetranscontest": "code_to_code/codetrans_contest.txt",
-    "codetranscontestretrieval": "code_to_code/codetrans_contest.txt",
-
-    # hybrid
-    "stackoverflowqa": "hybrid_code/stackoverflowqa.txt",
-    "codefeedbackst": "hybrid_code/codefeedback_st.txt",
-    "codefeedbackmt": "hybrid_code/codefeedback_mt.txt",
 }
 
 
 TASK_TYPE_DEFAULT_PROMPT_MAP = {
     "text_to_code": "text_to_code/apps.txt",
     "text_to_sql": "text_to_sql/synthetic_text2sql.txt",
-    "code_to_code": "code_to_code/codetrans_contest.txt",
-    "hybrid_code": "hybrid_code/codefeedback_st.txt",
-    "text_qa": "hybrid_code/stackoverflowqa.txt",
 }
 
 
