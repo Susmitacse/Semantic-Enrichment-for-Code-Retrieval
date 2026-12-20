@@ -5,7 +5,7 @@
 #   DATASETS="apps" RETRIEVERS="bm25" bash scripts/run_retrieval.sh
 #
 # Writes runs/retrieval/<dataset>/<retriever>/<dataset>_<mode>_..._{ranked_results,metrics}.json
-# Dense retrievers need a GPU; BM25 runs on CPU in a few minutes.
+# Dense retrievers need a GPU; BM25 runs on a CPU in a few minutes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

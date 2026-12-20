@@ -65,7 +65,17 @@ annotations of both corpora are included in [`data/`](data/README.md).
 
 ## Installation
 
-Python 3.10+. A GPU is needed only for the dense retrievers.
+Python 3.10+. Hardware needed per step:
+
+| Step | Hardware |
+|---|---|
+| BM25 retrieval, significance tests | CPU |
+| Dense retrieval | GPU |
+| LLM reranking (Qwen2.5-Coder-7B) | GPU, ~16 GB of memory in bf16 |
+| LLM annotation (Qwen2.5-Coder-14B) | GPU, ~30 GB of memory in bf16 |
+
+With the `vllm` backend the LLM runs on the server's GPU instead (see
+[LLM backends](#llm-backends)).
 
 ```bash
 git clone https://github.com/Susmitacse/Semantic-Enrichment-for-Code-Retrieval.git

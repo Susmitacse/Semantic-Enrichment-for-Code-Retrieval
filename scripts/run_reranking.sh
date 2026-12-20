@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LLM pointwise reranking of the top-100 first-stage results.
-# Needs the first-stage runs from scripts/run_retrieval.sh. The reranker runs
+# Needs a GPU and the first-stage runs from scripts/run_retrieval.sh. The reranker runs
 # locally with Hugging Face transformers (LLM_BACKEND=hf, default) or on an
 # OpenAI-compatible server such as vLLM (LLM_BACKEND=vllm, see README).
 #
