@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LLM pointwise reranking of the top-100 (Tables 3 and 4, Fig. 2).
+# LLM pointwise reranking of the top-100 first-stage results.
 # Needs the first-stage runs from scripts/run_retrieval.sh and an
 # OpenAI-compatible vLLM endpoint serving the reranker (see README).
 #
@@ -23,9 +23,9 @@ CONCURRENCY=${CONCURRENCY:-100}                             # parallel requests
 # first stage -> retrieval mode it reads, and the reranker inputs run on it
 declare -A FS_MODE=([code]=code_only [metadata_code]=metadata_plus_code [metadata_tags_code]=metadata_plus_code_with_tags)
 declare -A FS_RERANK=(
-  [metadata_code]="code_only code_metadata code_metadata_tags"   # Table 3 (+ Table 4 middle row)
-  [code]="code_only"                                            # Table 4 baseline, Fig. 2
-  [metadata_tags_code]="code_only"                              # Table 4
+  [metadata_code]="code_only code_metadata code_metadata_tags"   # what the reranker sees
+  [code]="code_only"                                            # code-only pipeline
+  [metadata_tags_code]="code_only"                              # code reranker on a richer first stage
 )
 
 for ds in $DATASETS; do

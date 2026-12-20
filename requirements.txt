@@ -18,8 +18,7 @@ tqdm
 pyyaml
 psutil
 
-# Analysis, statistics and figures
+# Significance tests
 numpy
 pandas
 scipy
-matplotlib

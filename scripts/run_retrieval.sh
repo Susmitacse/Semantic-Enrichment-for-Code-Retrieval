@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# First-stage retrieval for every run in the paper (Table 2, Fig. 2, Fig. 3).
+# First-stage retrieval: every retriever x document representation.
 #
 #   bash scripts/run_retrieval.sh                      # both datasets, all 5 retrievers
 #   DATASETS="apps" RETRIEVERS="bm25" bash scripts/run_retrieval.sh
@@ -22,7 +22,7 @@ declare -A MODEL=(
   [coderankembed]=nomic-ai/CodeRankEmbed
   [bm25]=intfloat/e5-base-v2   # unused by BM25; only appears in the file names
 )
-# Single-field groups (src/retrievers/configs/retrieval_fields.yaml) used in Fig. 3
+# Single-field groups (src/retrievers/configs/retrieval_fields.yaml) (one description field at a time)
 declare -A FIELDS=(
   [apps]="what_it_does input_output query_variants tags"
   [synthetic-text2sql]="what_it_does query_variants database_elements operation_tags"

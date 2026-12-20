@@ -1,5 +1,5 @@
 """
-Table 4: does the annotation help a code-only reranker indirectly?
+Does the annotation help a code-only reranker indirectly?
 
 Qwen2.5-Coder-7B pointwise reranking with the code only (the reranker never sees
 metadata), applied to the top-100 of three first-stage representations: code
@@ -9,8 +9,8 @@ Jina-Code, BM25, CodeRankEmbed) on apps and synthetic-text2sql; Bonferroni over
 the 2 comparisons per dataset x retriever x metric.
 
 Usage (after scripts/run_reranking.sh):
-    python -m analysis.table4_code_only_reranking
-    -> analysis/results/table4_code_only_reranking.{csv,md}
+    python -m analysis.first_stage_for_code_reranker
+    -> runs/analysis/code_reranker_by_first_stage.{csv,md}
 """
 
 import argparse
@@ -18,7 +18,7 @@ import csv
 import os
 from typing import Dict, List, Optional
 
-from analysis.paper_layout import DATASETS, RETRIEVERS, reranking_run
+from analysis.run_layout import DATASETS, RETRIEVERS, reranking_run
 from analysis.significance_testing import load_qrels, load_run, paired_ttest, per_query_scores
 
 METRICS = [("ndcg_cut_3", "NDCG@3"), ("ndcg_cut_10", "NDCG@10"), ("recall_100", "Recall@100")]
@@ -47,7 +47,7 @@ def fmt_p(p) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output_dir", default="analysis/results")
+    parser.add_argument("--output_dir", default="runs/analysis")
     args = parser.parse_args()
     os.makedirs(args.output_dir, exist_ok=True)
     metric_keys = [m for m, _ in METRICS]
@@ -77,7 +77,7 @@ def main() -> None:
                                  "p_bonferroni": min(r["p_value"] * len(tests), 1.0),
                                  "n_pairs": r["n_pairs"]})
 
-    csv_path = os.path.join(args.output_dir, "table4_code_only_reranking.csv")
+    csv_path = os.path.join(args.output_dir, "code_reranker_by_first_stage.csv")
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         writer.writeheader()
@@ -87,7 +87,7 @@ def main() -> None:
         return next(r for r in rows if r["dataset"] == dataset and r["retriever"] == retriever
                     and r["first_stage"] == label and r["metric"] == metric)
 
-    lines = ["# Table 4: code-only reranking (Qwen2.5-Coder-7B, top-100) by first-stage representation", "",
+    lines = ["# Code-only reranking (Qwen2.5-Coder-7B, top-100) by first-stage representation", "",
              "The reranker sees only the code. Paired t-test over queries vs. reranking the code "
              "first stage; Bonferroni over the 2 comparisons per dataset x retriever x metric. "
              "* p<0.05, ** p<0.01, *** p<0.001.", ""]
@@ -106,7 +106,7 @@ def main() -> None:
                     cells += [fmt(c["mean"]), d, fmt_p(c["p_bonferroni"]) if i else ""]
                 lines.append(f"| {rlabel if i == 0 else ''} | {label} | " + " | ".join(cells) + " |")
         lines.append("")
-    md_path = os.path.join(args.output_dir, "table4_code_only_reranking.md")
+    md_path = os.path.join(args.output_dir, "code_reranker_by_first_stage.md")
     with open(md_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"[save] {csv_path}\n[save] {md_path}")

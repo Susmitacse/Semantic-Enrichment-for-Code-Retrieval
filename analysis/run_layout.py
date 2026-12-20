@@ -16,7 +16,7 @@ RUNS_DIR = os.environ.get("RUNS_DIR", "runs")
 
 DATASETS = ["apps", "synthetic-text2sql"]
 
-# (folder name, label in tables/figures)
+# (folder name, display label)
 RETRIEVERS = [
     ("e5-base", "E5-Base"),
     ("bge-m3", "BGE-M3"),

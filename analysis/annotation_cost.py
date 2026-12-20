@@ -11,7 +11,7 @@ each run's *_metrics.json.
 Usage:
     python -m analysis.annotation_cost             # annotation statistics + runs
     python -m analysis.annotation_cost --no_runs   # annotation statistics only
-    -> analysis/results/annotation_cost.md
+    -> runs/analysis/annotation_cost.md
 """
 
 import argparse
@@ -19,7 +19,7 @@ import json
 import os
 import statistics as st
 
-from analysis.paper_layout import DATASETS, RETRIEVERS, retrieval_run
+from analysis.run_layout import DATASETS, RETRIEVERS, retrieval_run
 
 METADATA_PATHS = {
     "apps": "data/apps_enriched_metadata.jsonl",
@@ -74,7 +74,7 @@ def fmt(v, nd=2):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--out", default="analysis/results/annotation_cost.md")
+    parser.add_argument("--out", default="runs/analysis/annotation_cost.md")
     parser.add_argument("--no_runs", action="store_true", help="skip the index-size / timing tables")
     args = parser.parse_args()
 

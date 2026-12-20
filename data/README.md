@@ -1,6 +1,6 @@
 # Data
 
-The LLM annotations used in the paper, gzip-compressed. The datasets
+The LLM annotations of both corpora, gzip-compressed. The datasets
 themselves (queries, corpus, relevance judgements) are **not** stored here:
 they come from the [CoIR](https://github.com/CoIR-team/coir) benchmark and are
 downloaded from Hugging Face at run time.
@@ -32,7 +32,7 @@ One JSON object per line:
 | APPS | `what_it_does` (high level, implementation, algorithm), `input_output`, `query_variants` | `algorithm_tags` |
 | Synthetic-Text2SQL | `what_it_does` (high level, SQL logic, result), `database_elements`, `query_variants` | `sql_operation_tags` |
 
-Which fields form D, T and the single-field groups of Fig. 3 is set in
+Which fields form D, T and the single-field groups is set in
 [`src/retrievers/configs/retrieval_fields.yaml`](../src/retrievers/configs/retrieval_fields.yaml)
 (retrieval) and [`src/rerankers/metadata_fields.py`](../src/rerankers/metadata_fields.py)
 (reranking).

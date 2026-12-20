@@ -1,10 +1,10 @@
 """
 Paired t-tests for first-stage retrieval against the Code (code-only) baseline.
 
-Table 2  -- Code vs. Code|Desc (metadata_plus_code) for every retriever;
-            Bonferroni over the 3 metrics of each retriever.
-Fig. 3   -- every document representation vs. Code for every retriever;
-            Bonferroni over all representations x metrics of each retriever.
+1. Code vs. Code|Desc (metadata_plus_code) for every retriever;
+   Bonferroni over the 3 metrics of each retriever.
+2. Every document representation vs. Code for every retriever;
+   Bonferroni over all representations x metrics of each retriever.
 
 Per-query scores are recomputed from the saved ranked lists with pytrec_eval
 and compared with scipy's paired t-test on the shared query ids (see
@@ -12,8 +12,8 @@ analysis/significance_testing.py).
 
 Usage (after scripts/run_retrieval.sh):
     python -m analysis.retrieval_significance
-    -> analysis/results/table2_retrieval.{csv,md}
-       analysis/results/fig3_retrieval_significance.csv
+    -> runs/analysis/retrieval_code_vs_desc.{csv,md}
+       runs/analysis/retrieval_all_representations.csv
 """
 
 import argparse
@@ -21,7 +21,7 @@ import csv
 import os
 from typing import Any, Dict, List
 
-from analysis.paper_layout import DATASETS, RETRIEVERS, retrieval_run
+from analysis.run_layout import DATASETS, RETRIEVERS, retrieval_run
 from analysis.significance_testing import load_qrels, load_run, paired_ttest, per_query_scores
 
 METRICS = ["ndcg_cut_10", "recall_100", "recall_1000"]
@@ -33,8 +33,8 @@ FIELDS = {
 }
 
 
-def fig3_methods(dataset: str) -> List[str]:
-    """All representations of the Fig. 3 family (the Bonferroni family per retriever)."""
+def all_representations(dataset: str) -> List[str]:
+    """Every representation compared with Code (one Bonferroni family per retriever)."""
     return (["metadata_only", "metadata_only_with_tags", "metadata_plus_code",
              "metadata_plus_code_with_tags", "rrf_metadata_code", "rrf_metadata_tags_code"]
             + [f"field_{f}_only" for f in FIELDS[dataset]]
@@ -99,11 +99,11 @@ def save_csv(rows, path) -> None:
         writer.writerows(rows)
 
 
-def table2_markdown(rows) -> str:
-    """Table 2 layout: retriever x {Code, Code|Desc}, both datasets side by side, in %."""
+def code_vs_desc_markdown(rows) -> str:
+    """Layout: retriever x {Code, Code|Desc}, both datasets side by side, in %."""
     by = {(r["dataset"], r["setting"], r["metric"]): r for r in rows}
     head = " | ".join(f"{ds} {METRIC_LABELS[m]}" for ds in DATASETS for m in METRICS)
-    out = ["# Table 2: first-stage retrieval, Code vs. Code|Desc", "",
+    out = ["# First-stage retrieval, Code vs. Code|Desc", "",
            "Scores in %. Change vs. Code in brackets; * p < .05 (paired t-test, Bonferroni over "
            "the 3 metrics of each retriever).", "",
            f"| Retriever | Rep. | {head} |", "|---|---|" + "---:|" * (len(DATASETS) * len(METRICS))]
@@ -122,24 +122,24 @@ def table2_markdown(rows) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--out_dir", default="analysis/results")
+    parser.add_argument("--out_dir", default="runs/analysis")
     args = parser.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
 
-    table2, fig3 = [], []
+    code_vs_desc, all_reps = [], []
     for dataset in DATASETS:
         print(f"[run] {dataset}: loading qrels")
         qrels = load_qrels(dataset)
         cache: Dict[str, Any] = {}
         for retriever, _ in RETRIEVERS:
-            table2 += test_family(dataset, retriever, ["metadata_plus_code"], qrels, cache)
-            fig3 += test_family(dataset, retriever, fig3_methods(dataset), qrels, cache)
+            code_vs_desc += test_family(dataset, retriever, ["metadata_plus_code"], qrels, cache)
+            all_reps += test_family(dataset, retriever, all_representations(dataset), qrels, cache)
 
-    save_csv(table2, os.path.join(args.out_dir, "table2_retrieval.csv"))
-    with open(os.path.join(args.out_dir, "table2_retrieval.md"), "w", encoding="utf-8") as f:
-        f.write(table2_markdown(table2))
-    save_csv(fig3, os.path.join(args.out_dir, "fig3_retrieval_significance.csv"))
-    print(f"[save] {args.out_dir}/table2_retrieval.{{csv,md}}, fig3_retrieval_significance.csv")
+    save_csv(code_vs_desc, os.path.join(args.out_dir, "retrieval_code_vs_desc.csv"))
+    with open(os.path.join(args.out_dir, "retrieval_code_vs_desc.md"), "w", encoding="utf-8") as f:
+        f.write(code_vs_desc_markdown(code_vs_desc))
+    save_csv(all_reps, os.path.join(args.out_dir, "retrieval_all_representations.csv"))
+    print(f"[save] {args.out_dir}/retrieval_code_vs_desc.{{csv,md}}, retrieval_all_representations.csv")
 
 
 if __name__ == "__main__":

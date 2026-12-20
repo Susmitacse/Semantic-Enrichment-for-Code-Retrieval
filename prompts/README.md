@@ -27,7 +27,7 @@ which truncates the document to fit the token budget.
 |---|---|---|
 | `code_only.txt` | `{query}`, `{document}` | query + candidate code (baseline) |
 | `code_metadata.txt` | `{query}`, `{document}`, `{metadata}` | + generated description |
-| `code_metadata_tags.txt` | `{query}`, `{document}`, `{metadata}`, `{tags}` | + description + tags (proposed) |
+| `code_metadata_tags.txt` | `{query}`, `{document}`, `{metadata}`, `{tags}` | + description + tags |
 
 `{metadata}` holds the description fields (functionality, implementation / SQL
 logic, algorithm, input/output); `{tags}` holds the tag list. Field selection
