@@ -37,7 +37,6 @@ from typing import Any, Dict, List, Optional
 from tqdm import tqdm
 from coir.data_loader import get_tasks
 
-from src.config import DEFAULT_GEN_MODEL
 # from src.generation.generator import generate_metadata, load_generator
 
 from src.generation.generator import (
@@ -477,7 +476,7 @@ def main() -> None:
     parser.add_argument(
         "--gen_model",
         type=str,
-        default=DEFAULT_GEN_MODEL,
+        required=True,
         help="Hugging Face model id (hf), or the model name the server serves (vllm).",
     )
 

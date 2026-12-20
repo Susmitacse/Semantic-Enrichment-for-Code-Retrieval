@@ -9,8 +9,8 @@ come from the "index_size" / "efficiency" blocks that retrieve.py writes into
 each run's *_metrics.json.
 
 Usage:
-    python -m analysis.annotation_cost             # annotation statistics + runs
-    python -m analysis.annotation_cost --no_runs   # annotation statistics only
+    python -m analysis.annotation_cost --tokenizer <hf-model-id>             # annotation statistics + runs
+    python -m analysis.annotation_cost --tokenizer <hf-model-id> --no_runs   # annotation statistics only
     -> runs/analysis/annotation_cost.md
 """
 
@@ -26,7 +26,6 @@ METADATA_PATHS = {
     "synthetic-text2sql": "data/synthetic-text2sql_enriched_metadata.jsonl",
 }
 TASK_TYPES = {"apps": "text_to_code", "synthetic-text2sql": "text_to_sql"}
-TOKENIZER = "Qwen/Qwen2.5-Coder-14B-Instruct"
 
 
 def annotation_stats(dataset: str, tokenizer) -> dict:
@@ -76,13 +75,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", default="runs/analysis/annotation_cost.md")
     parser.add_argument("--no_runs", action="store_true", help="skip the index-size / timing tables")
+    parser.add_argument("--tokenizer", required=True,
+                        help="tokenizer of the annotation model (Hugging Face id), used to count tokens")
     args = parser.parse_args()
 
     from transformers import AutoTokenizer
-    tokenizer = AutoTokenizer.from_pretrained(TOKENIZER)
+    tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
 
     lines = ["# Annotation cost and efficiency", "",
-             f"Annotation model: Qwen2.5-Coder-14B-Instruct; tokens counted with `{TOKENIZER}`.", "",
+             f"Tokens counted with `{args.tokenizer}`.", "",
              "| | " + " | ".join(DATASETS) + " |", "|---|" + "---:|" * len(DATASETS)]
     stats = {ds: annotation_stats(ds, tokenizer) for ds in DATASETS}
     rows = [

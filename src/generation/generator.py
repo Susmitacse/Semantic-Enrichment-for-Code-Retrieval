@@ -4,7 +4,6 @@ from typing import Any, Dict, List, Optional
 
 from openai import OpenAI
 
-from src.config import DEFAULT_GEN_MODEL
 from src.generation.json_parser import safe_json_parse
 from src.generation.metadata_schema import normalize_generated_metadata
 from src.generation.metadata_prompts import build_metadata_generation_prompt
@@ -22,14 +21,14 @@ class APIGenerator:
       (GPU if available, otherwise CPU). The prompt is sent as one user turn
       through the model's chat template.
     backend="vllm": an OpenAI-compatible server with the Responses API, e.g.
-      `vllm serve Qwen/Qwen2.5-Coder-14B-Instruct`. URL from $LLM_BASE_URL
+      `vllm serve <model>`. URL from $LLM_BASE_URL
       (default http://localhost:8000/v1), key from $OPENAI_API_KEY (any value
       for a local server).
     """
 
     def __init__(
         self,
-        model_name: str = DEFAULT_GEN_MODEL,
+        model_name: str,
         backend: str = "hf",
         tokenizer_name: Optional[str] = None,
         hf_token_env: str = "HF_TOKEN",
@@ -61,7 +60,7 @@ class APIGenerator:
 
 
 def load_generator(
-    model_name: str = DEFAULT_GEN_MODEL,
+    model_name: str,
     backend: str = "hf",
     tokenizer_name: Optional[str] = None,
     hf_token_env: str = "HF_TOKEN",

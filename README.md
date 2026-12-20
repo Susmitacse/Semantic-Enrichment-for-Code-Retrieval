@@ -46,13 +46,13 @@ in both stages of a retrieve-then-rerank pipeline:
                   └─────────────────────────────┘  └─────────────────────────────┘
 ```
 
-| Stage | Supported / default models |
+| Stage | Models |
 |---|---|
-| Annotation | `Qwen/Qwen2.5-Coder-14B-Instruct` (any Hugging Face causal LM) |
-| Dense retrieval | `intfloat/e5-base-v2`, `BAAI/bge-m3`, `jinaai/jina-code-embeddings-0.5b`, `nomic-ai/CodeRankEmbed` (any Sentence-Transformers encoder) |
+| Annotation | any instruction-tuned LLM from Hugging Face (`--gen_model`) |
+| Dense retrieval | any Sentence-Transformers encoder (`--encoder_model`); `scripts/run_retrieval.sh` runs `intfloat/e5-base-v2`, `BAAI/bge-m3`, `jinaai/jina-code-embeddings-0.5b`, `nomic-ai/CodeRankEmbed` |
 | Sparse retrieval | BM25 (`bm25s`) |
 | Fusion | Reciprocal-rank fusion of the code and the description rankings |
-| Reranking | `Qwen/Qwen2.5-Coder-7B-Instruct` (any Hugging Face causal LM), pointwise; score = P(yes) / (P(yes) + P(no)) |
+| Reranking | any causal LLM from Hugging Face (`--llm_model`), pointwise; score = P(yes) / (P(yes) + P(no)) |
 
 **Datasets.** Two [CoIR](https://github.com/CoIR-team/coir) tasks, downloaded
 from Hugging Face at run time: **APPS** (8,765 documents, 3,765 test queries)
@@ -65,17 +65,7 @@ annotations of both corpora are included in [`data/`](data/README.md).
 
 ## Installation
 
-Python 3.10+. Hardware needed per step:
-
-| Step | Hardware |
-|---|---|
-| BM25 retrieval, significance tests | CPU |
-| Dense retrieval | GPU |
-| LLM reranking (Qwen2.5-Coder-7B) | GPU, ~16 GB of memory in bf16 |
-| LLM annotation (Qwen2.5-Coder-14B) | GPU, ~30 GB of memory in bf16 |
-
-With the `vllm` backend the LLM runs on the server's GPU instead (see
-[LLM backends](#llm-backends)).
+Python 3.10+.
 
 ```bash
 git clone https://github.com/Susmitacse/Semantic-Enrichment-for-Code-Retrieval.git
@@ -137,17 +127,19 @@ Annotation and reranking run the LLM in one of two ways (`--llm_backend`):
 
 | Backend | How the model runs | When to use |
 |---|---|---|
-| `hf` (default) | locally with Hugging Face `transformers`, on the GPU if there is one | simplest setup; one GPU |
+| `hf` (default) | locally with Hugging Face `transformers` | simplest setup |
 | `vllm` | on an OpenAI-compatible server, e.g. [vLLM](https://docs.vllm.ai) | large runs: much higher throughput with parallel requests |
 
 ```bash
-# vllm backend: start a server (on a GPU machine), then point the scripts at it
-vllm serve Qwen/Qwen2.5-Coder-7B-Instruct
+# vllm backend: start a server, then point the scripts at it
+vllm serve <hf-model-id>
 export LLM_BASE_URL=http://localhost:8000/v1   # default
 export OPENAI_API_KEY=EMPTY                    # any value for a local server
 ```
 
-Gated models need a Hugging Face token in `HF_TOKEN`. Both backends score a
+The LLM is always given on the command line (`--gen_model`, `--llm_model`
+or `LLM_MODEL`); any Hugging Face model id works. Gated models need a Hugging
+Face token in `HF_TOKEN`. Both backends score a
 reranking prompt the same way, from the next-token probabilities of "yes" and
 "no"; `hf` reads them from the full vocabulary, `vllm` from the top
 `--top_logprobs` tokens the server returns.
@@ -159,7 +151,7 @@ CoIR dataset:
 
 ```bash
 python generate_metadata.py --dataset apps \
-  --gen_model Qwen/Qwen2.5-Coder-14B-Instruct --output_dir data \
+  --gen_model <hf-model-id> --output_dir data \
   --max_input_chars -1 --max_new_tokens 500          # add --llm_backend vllm to use a server
 ```
 
@@ -202,7 +194,7 @@ python retrieve.py --dataset apps --metadata_path data/apps_enriched_metadata.js
 python rerank.py --dataset apps --metadata_path data/apps_enriched_metadata.jsonl \
   --first_stage_results runs/retrieval/apps/jina-code/apps_metadata_plus_code_jinaai__jina-code-embeddings-0.5b_ranked_results.json \
   --mode code_only code_metadata code_metadata_tags \
-  --llm_model Qwen/Qwen2.5-Coder-7B-Instruct \
+  --llm_model <hf-model-id> \
   --top_k_in 100 --top_k_out 100 --max_input_tokens 8192 --batch_size 8 \
   --results_dir runs/reranking/apps/jina-code/metadata_code
 # with a vLLM server: --llm_backend vllm --batch_size 100
@@ -215,7 +207,7 @@ python rerank.py --dataset apps --metadata_path data/apps_enriched_metadata.json
 | `--top_k_in` / `--top_k_out` | `100` / `100` | candidates scored / kept |
 | `--max_input_tokens` | `8192` | prompt budget; the document is truncated to fit |
 | `--llm_backend` | `hf` | `hf` or `vllm`, see [LLM backends](#llm-backends) |
-| `--llm_model` | `Qwen/Qwen2.5-Coder-7B-Instruct` | Hugging Face id, or the model name the server serves |
+| `--llm_model` | required | Hugging Face model id, or the model name the server serves |
 | `--tokenizer_name` | `--llm_model` | tokenizer for the token budget |
 | `--batch_size` | `4` | prompts per forward pass (`hf`) or parallel requests (`vllm`) |
 | `--top_logprobs` | `20` | `vllm`: next-token log-probabilities searched for "yes" / "no" |
@@ -243,9 +235,14 @@ The scripts read `runs/`; set `RUNS_DIR=/path/to/runs` to use another location.
 ## Running all experiments
 
 ```bash
-bash scripts/run_retrieval.sh    # 5 retrievers x 15 representations, both datasets
-bash scripts/run_reranking.sh    # LLM reranking of the top-100 (LLM_BACKEND=vllm for a server)
-bash scripts/run_analysis.sh     # significance tests and cost statistics
+# 5 retrievers x 15 representations, both datasets
+bash scripts/run_retrieval.sh
+
+# LLM reranking of the top-100 (add LLM_BACKEND=vllm to use a server)
+LLM_MODEL=<hf-model-id> bash scripts/run_reranking.sh
+
+# significance tests and annotation statistics
+ANNOTATION_TOKENIZER=<hf-model-id> bash scripts/run_analysis.sh
 ```
 
 `run_reranking.sh` reranks, for every retriever and dataset:
@@ -262,7 +259,8 @@ bash scripts/run_analysis.sh     # significance tests and cost statistics
 | `RETRIEVERS` | `e5-base bge-m3 jina-code coderankembed bm25` | retrieval, reranking |
 | `BATCH_SIZE` | `32` | retrieval (encoding) |
 | `LLM_BACKEND` | `hf` | reranking: `hf` or `vllm` |
-| `LLM_MODEL` / `TOKENIZER` | `Qwen/Qwen2.5-Coder-7B-Instruct` / `$LLM_MODEL` | reranking |
+| `LLM_MODEL` / `TOKENIZER` | required / `$LLM_MODEL` | reranking: Hugging Face model id |
+| `ANNOTATION_TOKENIZER` | required | analysis: tokenizer of the annotation model, for token counts |
 | `BATCH` | `8` (`hf`) / `100` (`vllm`) | reranking: prompts per forward pass / parallel requests |
 | `LLM_BASE_URL` | `http://localhost:8000/v1` | `vllm` backend |
 | `RUNS_DIR` | `runs` | all |
@@ -270,8 +268,8 @@ bash scripts/run_analysis.sh     # significance tests and cost statistics
 > ⏱️ BM25 takes minutes on a CPU; a dense retriever takes hours per dataset on
 > one GPU (Synthetic-Text2SQL has 105K documents to encode per representation).
 > One reranking run scores 376,500 (APPS) or 585,100 (Synthetic-Text2SQL)
-> query–document pairs: about 1–4 h for a 7B model on a vLLM server at 100
-> parallel requests, and several times longer with the `hf` backend on one GPU.
+> query–document pairs; the `vllm` backend with many parallel requests is much
+> faster than `hf` for runs of this size.
 > Run a subset with e.g. `DATASETS="apps" RETRIEVERS="bm25" bash scripts/run_retrieval.sh`.
 
 ### Output format

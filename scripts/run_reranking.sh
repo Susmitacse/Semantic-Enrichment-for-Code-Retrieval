@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # LLM pointwise reranking of the top-100 first-stage results.
-# Needs a GPU and the first-stage runs from scripts/run_retrieval.sh. The reranker runs
+# Needs the first-stage runs from scripts/run_retrieval.sh. The reranker runs
 # locally with Hugging Face transformers (LLM_BACKEND=hf, default) or on an
 # OpenAI-compatible server such as vLLM (LLM_BACKEND=vllm, see README).
 #
-#   bash scripts/run_reranking.sh
-#   DATASETS="apps" RETRIEVERS="jina-code" bash scripts/run_reranking.sh
+#   LLM_MODEL=<hf-model-id> bash scripts/run_reranking.sh
+#   LLM_MODEL=<hf-model-id> DATASETS="apps" RETRIEVERS="jina-code" bash scripts/run_reranking.sh
 #
 # Writes runs/reranking/<dataset>/<retriever>/<first_stage>/<dataset>_<mode>_..._{reranked_results,metrics}.json
 #   first_stage = code | metadata_code | metadata_tags_code (where the top-100 came from)
@@ -17,7 +17,7 @@ DATASETS=${DATASETS:-"apps synthetic-text2sql"}
 RETRIEVERS=${RETRIEVERS:-"e5-base bge-m3 jina-code coderankembed bm25"}
 RUNS_DIR=${RUNS_DIR:-runs}
 LLM_BACKEND=${LLM_BACKEND:-hf}                              # hf | vllm
-LLM_MODEL=${LLM_MODEL:-Qwen/Qwen2.5-Coder-7B-Instruct}      # HF id, or the name the server serves
+LLM_MODEL=${LLM_MODEL:?set LLM_MODEL to a Hugging Face model id (or the name the server serves)}
 TOKENIZER=${TOKENIZER:-$LLM_MODEL}                          # used for the 8192-token budget
 LLM_BASE_URL=${LLM_BASE_URL:-http://localhost:8000/v1}      # vllm only
 # BATCH: parallel requests (vllm) or prompts per forward pass (hf)

@@ -1,5 +1,5 @@
 """
-What the reranker sees. Qwen2.5-Coder-7B pointwise reranking of the
+What the reranker sees. LLM pointwise reranking of the
 top-100 of the Code|Desc first stage, with the reranker given Code (baseline),
 Code|Desc or Code|Desc|Tags, for every retriever on both datasets.
 
@@ -99,7 +99,7 @@ def main() -> None:
         return next(r for r in rows if r["dataset"] == dataset and r["retriever"] == retriever
                     and r["input"] == label and r["metric"] == metric)
 
-    lines = ["# Reranker input (Qwen2.5-Coder-7B, top-100 of the Code|Desc first stage)", "",
+    lines = ["# Reranker input (top-100 of the Code|Desc first stage)", "",
              "Paired t-test over queries vs. the Code reranker input; Bonferroni over the 2 "
              "comparisons per dataset x retriever x metric. "
              "* p<0.05, ** p<0.01, *** p<0.001. Recall@100 is unchanged by reranking.", ""]

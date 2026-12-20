@@ -1,7 +1,7 @@
 """
 Does the annotation help a code-only reranker indirectly?
 
-Qwen2.5-Coder-7B pointwise reranking with the code only (the reranker never sees
+LLM pointwise reranking with the code only (the reranker never sees
 metadata), applied to the top-100 of three first-stage representations: code
 (baseline), metadata+code, metadata+tags+code. Paired t-tests of the reranked
 runs vs. reranking the code first stage, for every retriever (E5, BGE-M3,
@@ -87,7 +87,7 @@ def main() -> None:
         return next(r for r in rows if r["dataset"] == dataset and r["retriever"] == retriever
                     and r["first_stage"] == label and r["metric"] == metric)
 
-    lines = ["# Code-only reranking (Qwen2.5-Coder-7B, top-100) by first-stage representation", "",
+    lines = ["# Code-only reranking (top-100) by first-stage representation", "",
              "The reranker sees only the code. Paired t-test over queries vs. reranking the code "
              "first stage; Bonferroni over the 2 comparisons per dataset x retriever x metric. "
              "* p<0.05, ** p<0.01, *** p<0.001.", ""]

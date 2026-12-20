@@ -488,7 +488,7 @@ def main() -> None:
     parser.add_argument(
         "--llm_model",
         type=str,
-        default="Qwen/Qwen2.5-Coder-7B-Instruct",
+        required=True,
         help="Hugging Face model id (hf), or the model name the server serves (vllm).",
     )
     parser.add_argument(

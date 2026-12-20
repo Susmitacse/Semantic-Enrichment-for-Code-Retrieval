@@ -9,7 +9,7 @@ in the template.
 ## Metadata generation (`metadata/`)
 
 Generates structured, document-side metadata for each corpus document, once
-per document. Model: **Qwen2.5-Coder-14B-Instruct**. Slot: `{doc_text}` = the
+per document, by the LLM given to `generate_metadata.py --gen_model`. Slot: `{doc_text}` = the
 corpus code or SQL query. Loaded by `src/generation/prompt_loader.py`.
 
 | File | Dataset | Output fields |
@@ -19,8 +19,8 @@ corpus code or SQL query. Loaded by `src/generation/prompt_loader.py`.
 
 ## Reranking (`reranking/`)
 
-Pointwise yes/no relevance judgement for each (query, candidate) pair. Model:
-**Qwen2.5-Coder-7B-Instruct**. Built by `src/rerankers/prompt_builder.py`,
+Pointwise yes/no relevance judgement for each (query, candidate) pair, by the
+LLM given to `rerank.py --llm_model`. Built by `src/rerankers/prompt_builder.py`,
 which truncates the document to fit the token budget.
 
 | File | Slots | Reranker sees |
