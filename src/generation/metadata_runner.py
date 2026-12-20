@@ -139,10 +139,9 @@ def load_done_ids(output_path: str) -> set:
     in an existing metadata JSONL file.
 
     Error records are deliberately excluded so a rerun retries them instead of
-    treating them as permanently done -- IDA occasionally 503s mid-run (model
-    cold start / restart) and a naive "doc_id already in file" check would
-    otherwise silently poison the resume logic (same bug found and fixed in
-    a previous version of this runner).
+    treating them as permanently done: a server can fail mid-run (model cold
+    start / restart), and a plain "doc_id already in file" check would then
+    never retry those documents.
     """
     done_ids = set()
 
@@ -479,27 +478,28 @@ def main() -> None:
         "--gen_model",
         type=str,
         default=DEFAULT_GEN_MODEL,
-        help="HuggingFace model used for metadata generation.",
+        help="Hugging Face model id (hf), or the model name the server serves (vllm).",
     )
 
     parser.add_argument(
         "--llm_backend",
         type=str,
-        default="ida",
-        choices=["ida", "local_hf"],
-        help="ida=IDA API (default); local_hf=locally-downloaded transformers model.",
+        default="hf",
+        choices=["hf", "vllm"],
+        help="hf = a Hugging Face transformers model run locally (default); "
+             "vllm = an OpenAI-compatible server ($LLM_BASE_URL).",
     )
     parser.add_argument(
         "--tokenizer_name",
         type=str,
         default=None,
-        help="Only used with --llm_backend local_hf. Defaults to --gen_model.",
+        help="hf backend: tokenizer. Defaults to --gen_model.",
     )
     parser.add_argument(
         "--hf_token_env",
         type=str,
         default="HF_TOKEN",
-        help="Only used with --llm_backend local_hf, for gated/private models.",
+        help="hf backend: environment variable with a Hugging Face token, for gated models.",
     )
 
     parser.add_argument(

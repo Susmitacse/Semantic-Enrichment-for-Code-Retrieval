@@ -8,29 +8,35 @@ from src.config import DEFAULT_GEN_MODEL
 from src.generation.json_parser import safe_json_parse
 from src.generation.metadata_schema import normalize_generated_metadata
 from src.generation.metadata_prompts import build_metadata_generation_prompt
+from src.llms.llm_client import default_base_url, load_hf_causal_lm
 from src.utils.cost_tracking import CostTracker
 from src.utils.retry import DEFAULT_MAX_RETRIES, DEFAULT_RETRY_WAIT_SECONDS, call_with_retry
 
 
+BACKENDS = ("hf", "vllm")
+
+
 class APIGenerator:
     """
-    backend="ida" (default): IDA/vLLM OpenAI-compatible endpoint, requires
-      IDA_LLM_API_KEY.
-    backend="local_hf": a locally-downloaded Hugging Face transformers model,
-      run with model.generate() -- no API key/cost, works offline once the
-      model is cached. Uses GPU if available, otherwise CPU.
+    backend="hf" (default): a Hugging Face transformers model run locally
+      (GPU if available, otherwise CPU). The prompt is sent as one user turn
+      through the model's chat template.
+    backend="vllm": an OpenAI-compatible server with the Responses API, e.g.
+      `vllm serve Qwen/Qwen2.5-Coder-14B-Instruct`. URL from $LLM_BASE_URL
+      (default http://localhost:8000/v1), key from $OPENAI_API_KEY (any value
+      for a local server).
     """
 
     def __init__(
         self,
         model_name: str = DEFAULT_GEN_MODEL,
-        backend: str = "ida",
+        backend: str = "hf",
         tokenizer_name: Optional[str] = None,
         hf_token_env: str = "HF_TOKEN",
     ):
         backend = backend.lower().strip()
-        if backend not in {"ida", "local_hf"}:
-            raise ValueError("backend must be 'ida' or 'local_hf'")
+        if backend not in BACKENDS:
+            raise ValueError(f"backend must be one of: {', '.join(BACKENDS)}")
 
         self.backend = backend
         self.model_name = model_name
@@ -39,41 +45,24 @@ class APIGenerator:
         self.tokenizer = None
         self.device = None
 
-        if backend == "ida":
+        if backend == "vllm":
             self.client = OpenAI(
-                base_url=os.environ.get("LLM_BASE_URL", "http://api.llm.apps.os.dcs.gla.ac.uk/v1"),
-                api_key=os.environ["IDA_LLM_API_KEY"],
+                base_url=default_base_url(),
+                api_key=os.environ.get("OPENAI_API_KEY") or "EMPTY",
             )
         else:
-            self._init_local_hf(tokenizer_name or model_name, hf_token_env)
+            from transformers import AutoTokenizer
 
-    def _init_local_hf(self, tokenizer_name: str, hf_token_env: str) -> None:
-        import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-
-        token = os.environ.get(hf_token_env) or os.environ.get("HUGGINGFACEHUB_API_TOKEN")
-
-        self.tokenizer = AutoTokenizer.from_pretrained(tokenizer_name, trust_remote_code=True)
-        if self.tokenizer.pad_token is None:
-            self.tokenizer.pad_token = self.tokenizer.eos_token
-
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        dtype = torch.float16 if self.device == "cuda" else torch.float32
-
-        model_kwargs = {"trust_remote_code": True, "dtype": dtype}
-        if token:
-            model_kwargs["token"] = token
-
-        self.model = AutoModelForCausalLM.from_pretrained(self.model_name, **model_kwargs)
-        self.model.to(self.device)
-        self.model.eval()
-
-        print(f"[generator] local_hf model loaded: {self.model_name} on {self.device}", flush=True)
+            self.tokenizer = AutoTokenizer.from_pretrained(tokenizer_name or model_name, trust_remote_code=True)
+            if self.tokenizer.pad_token is None:
+                self.tokenizer.pad_token = self.tokenizer.eos_token
+            self.model, self.device = load_hf_causal_lm(model_name, hf_token_env)
+            print(f"[generator] hf model loaded: {self.model_name} on {self.device}", flush=True)
 
 
 def load_generator(
     model_name: str = DEFAULT_GEN_MODEL,
-    backend: str = "ida",
+    backend: str = "hf",
     tokenizer_name: Optional[str] = None,
     hf_token_env: str = "HF_TOKEN",
 ):
@@ -85,10 +74,13 @@ def load_generator(
     )
 
 
-def _call_llm_local_hf(generator, prompt: str, max_new_tokens: int) -> str:
+def _call_llm_hf(generator, prompt: str, max_new_tokens: int) -> str:
     import torch
 
-    inputs = generator.tokenizer(prompt, return_tensors="pt").to(generator.device)
+    text = generator.tokenizer.apply_chat_template(
+        [{"role": "user", "content": prompt}], tokenize=False, add_generation_prompt=True,
+    )
+    inputs = generator.tokenizer(text, return_tensors="pt").to(generator.device)
 
     with torch.no_grad():
         outputs = generator.model.generate(
@@ -112,20 +104,17 @@ def _call_llm_raw(
     retry_wait_seconds: float = DEFAULT_RETRY_WAIT_SECONDS,
 ) -> str:
     """
-    Single instrumentation point for every metadata-generation LLM call. Any future generation function should route through here
-    so token usage/latency is recorded consistently.
+    Single point through which every annotation call goes, so token usage and
+    latency are recorded consistently.
 
-    Retries on transient errors (IDA model cold-start 503s, rate limits,
-    connection hiccups) with a fixed backoff before giving up -- see
-    src/utils/retry.py. Without this, a single cold-start mid-batch used to
-    permanently fail that doc (see load_done_ids/purge_error_records in
-    metadata_runner.py for the other half of this fix -- a failed doc is
-    still retryable on a later resume, but retrying in-process first means
-    far fewer docs ever need that). Retry logic only applies to backend="ida"
-    -- a local model has no transient-network-error failure mode to retry.
+    vllm backend: transient server errors (model cold start, rate limits,
+    connection drops) are retried with a fixed backoff before giving up (see
+    src/utils/retry.py). A document that still fails is written with a
+    generation_error field and retried on the next resume (see load_done_ids in
+    metadata_runner.py).
     """
-    if generator.backend == "local_hf":
-        return _call_llm_local_hf(generator, prompt, max_new_tokens)
+    if generator.backend == "hf":
+        return _call_llm_hf(generator, prompt, max_new_tokens)
 
     def _do_call() -> Any:
         with CostTracker.time_call() as call_timer:
@@ -244,7 +233,9 @@ def generate_metadata_batch(
                 "generation_error": str(e)
             }
 
-    with ThreadPoolExecutor(max_workers=len(full_texts)) as executor:
+    # vllm: one request per document in parallel; hf: one document at a time.
+    workers = len(full_texts) if generator.backend == "vllm" else 1
+    with ThreadPoolExecutor(max_workers=max(workers, 1)) as executor:
         futures = [
             executor.submit(run_one, idx, full_text)
             for idx, full_text in enumerate(full_texts)

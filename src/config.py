@@ -3,8 +3,7 @@ from typing import List, Optional
 
 
 DEFAULT_EMBED_MODEL = "intfloat/e5-base-v2"
-# DEFAULT_GEN_MODEL = "Qwen/Qwen2.5-Coder-14B-Instruct"
-DEFAULT_GEN_MODEL = "qwen-2.5-coder-14b-instruct"
+DEFAULT_GEN_MODEL = "Qwen/Qwen2.5-Coder-14B-Instruct"
 
 @dataclass
 class ExperimentConfig:

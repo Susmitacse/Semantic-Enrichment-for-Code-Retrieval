@@ -7,8 +7,7 @@ Captures token usage + wall-clock latency per call so that generation
   - prompt/completion/total tokens
   - wall-clock time per call and in total, broken down by call type ("tag")
 
-IDA is an internal, non-billed API, so no dollar-cost conversion is performed --
-only token counts and timing are recorded.
+No dollar cost is computed: only token counts and timing are recorded.
 """
 
 import json

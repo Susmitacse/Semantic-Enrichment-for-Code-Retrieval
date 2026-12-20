@@ -65,6 +65,6 @@ def reranking_dir(dataset: str, retriever: str, first_stage: str) -> str:
 def reranking_run(dataset: str, retriever: str, first_stage: str, mode: str,
                   kind: str = "reranked_results") -> Optional[str]:
     """mode: code_only | code_metadata | code_metadata_tags; kind: reranked_results | metrics"""
-    # <rest> starts with the LLM backend (e.g. "ida_pointwise_..."), never with "tags_".
+    # <rest> starts with the LLM backend (e.g. "hf_pointwise_..."), never with "tags_".
     return _one(reranking_dir(dataset, retriever, first_stage), f"{dataset}_{mode}_", f"_{kind}.json",
                 lambda rest: not rest.startswith("tags_"))

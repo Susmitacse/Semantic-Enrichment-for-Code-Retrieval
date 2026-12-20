@@ -1,24 +1,18 @@
 """
-LLM pointwise reranker for COIR-style retrieval experiments using IDA/local/HF backends.
+LLM pointwise reranker over first-stage retrieval results (CoIR datasets).
 
-Incremental prompt modes:
-  1. code_only            -> Query + Document/Code
-  2. code_metadata        -> Query + Document/Code + Metadata
-  3. code_metadata_tags   -> Query + Document/Code + selected Metadata + selected Tags
+Each (query, candidate) pair is scored independently as
+P(yes) / (P(yes) + P(no)) of the next token (see src/llms/llm_client.py),
+and the top-k candidates are sorted by that score. Python's stable sort keeps
+the first-stage order for ties.
 
-This version uses a simple yes/no relevance prompt and only includes concise,
-reranker-relevant metadata fields in the prompt. Metadata/tag field selection
-lives in metadata_fields.py; prompt construction and token-budget truncation
-live in prompt_builder.py.
+What the reranker sees (--mode, one or more):
+  code_only            query + candidate code
+  code_metadata        query + candidate code + description
+  code_metadata_tags   query + candidate code + description + tags
 
-Backend note:
-  Hugging Face hosted inference does not consistently expose next-token Yes/No
-  logprobs across all models/providers. Therefore this script uses deterministic
-  generation and maps generated answers to scores:
-      yes -> 1.0
-      no  -> 0.0
-      unclear -> 0.5
-  Python's stable sorting preserves the first-stage order for ties.
+Metadata / tag field selection lives in metadata_fields.py; prompt
+construction and the token-budget truncation live in prompt_builder.py.
 """
 
 import argparse
@@ -41,7 +35,7 @@ from coir.beir.retrieval.evaluation import EvaluateRetrieval
 
 from src.retrievers.text_builder import build_document_text
 from src.utils.io_utils import ensure_dir, load_metadata_jsonl, save_json
-from src.llms.llm_client import PointwiseLLMClient
+from src.llms.llm_client import PointwiseLLMClient, default_base_url
 from src.utils.cost_tracking import CostTracker
 from src.rerankers.metadata_fields import (
     build_metadata_id_index,
@@ -173,10 +167,10 @@ def rerank_with_llm_pointwise(
     # finishes (no waiting for the slowest call of a batch), so batch_size calls
     # stay in flight, e.g. 250 = up to 2.5 queries of top-100 at once. Each pair
     # is scored independently, so scores match per-query batching.
-    # local_hf keeps true batched generation via score_yes_batch.
+    # The hf backend scores prompts in batches through score_yes_batch instead.
     query_doc_ids: Dict[str, List[str]] = {}
     pair_scores: Dict[Tuple[str, str], float] = {}
-    streaming = reranker.backend != "local_hf"
+    streaming = reranker.backend == "vllm"
     executor = ThreadPoolExecutor(max_workers=max(int(batch_size), 1)) if streaming else None
     in_flight: "deque[Tuple[str, str, Any]]" = deque()  # (qid, doc_id, future)
     pending_local: List[Tuple[str, str, str]] = []
@@ -316,7 +310,7 @@ def rerank_with_llm_pointwise(
 
     for qid, doc_ids in query_doc_ids.items():
         scored_docs = [(doc_id, pair_scores[(qid, doc_id)]) for doc_id in doc_ids]
-        # Stable sort: candidates with the same generated score keep the original first-stage order.
+        # Stable sort: candidates with the same score keep the original first-stage order.
         scored_docs.sort(key=lambda item: item[1], reverse=True)
         reranked_results[qid] = {doc_id: float(score) for doc_id, score in scored_docs[:top_k_out]}
 
@@ -402,9 +396,9 @@ def run_one_mode(
         "max_input_tokens": args.max_input_tokens,
         "truncation_side": "remove_query_style_metadata_then_metadata_then_tags_then_document",
         "backend": args.llm_backend,
-        "hf_provider": args.hf_provider,
-        "ida_base_url": args.ida_base_url,
-        "scoring": "yes_no_logprob" if args.llm_backend == "ida" else "generated_yes_no_binary",
+        "base_url": args.base_url if args.llm_backend == "vllm" else None,
+        "scoring": "yes_no_next_token_probability",
+        "top_logprobs": args.top_logprobs if args.llm_backend == "vllm" else "full_vocabulary",
         "prompt_mode_aware": True,
         "prompt_uses_code": True,
         "prompt_uses_metadata": mode in {"code_metadata", "code_metadata_tags"},
@@ -456,8 +450,8 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(
         description=(
-            "Rerank top-k first-stage COIR retrieval results using a modular LLM backend "
-            "(ida, local_hf/hf_local, hf_text, or hf_chat) with incremental prompt modes."
+            "Rerank the top-k first-stage CoIR retrieval results with an LLM, pointwise: "
+            "score = P(yes) / (P(yes) + P(no)) of the next token."
         )
     )
 
@@ -484,49 +478,41 @@ def main() -> None:
     parser.add_argument(
         "--llm_backend",
         type=str,
-        default="ida",
-        choices=["ida", "local_hf", "hf_local", "hf_text", "hf_chat"],
+        default="hf",
+        choices=["hf", "vllm"],
         help=(
-            "LLM backend: ida=IDA API; local_hf/hf_local=local transformers model.generate; "
-            "hf_text/hf_chat=HF hosted Inference Providers."
+            "hf = a Hugging Face transformers model run locally (default); "
+            "vllm = an OpenAI-compatible completions server with logprobs, e.g. `vllm serve`."
         ),
     )
     parser.add_argument(
         "--llm_model",
         type=str,
-        default="qwen-2.5-coder-7b-instruct",
-        help="Model name for the selected backend.",
+        default="Qwen/Qwen2.5-Coder-7B-Instruct",
+        help="Hugging Face model id (hf), or the model name the server serves (vllm).",
     )
     parser.add_argument(
         "--tokenizer_name",
         type=str,
         default=None,
-        help=(
-            "Tokenizer name. Defaults to --llm_model. For IDA qwen-2.5-coder-7b-instruct, "
-            "use Qwen/Qwen2.5-Coder-7B-Instruct if needed."
-        ),
+        help="Tokenizer for the token budget. Defaults to --llm_model; set it when the "
+             "served model name is not a Hugging Face id.",
     )
-    parser.add_argument("--request_timeout", type=float, default=120.0)
-    parser.add_argument("--max_new_tokens", type=int, default=3)
-    parser.add_argument("--top_logprobs", type=int, default=20)
-
-    # IDA backend options
-    parser.add_argument("--ida_base_url", type=str, default="http://api.llm.apps.os.dcs.gla.ac.uk/v1")
-    parser.add_argument("--ida_api_key_env", type=str, default="IDA_LLM_API_KEY")
-
-    # Hugging Face backend options
-    parser.add_argument("--hf_token_env", type=str, default="HF_TOKEN")
-    parser.add_argument(
-        "--hf_provider",
-        type=str,
-        default="auto",
-        help="HF inference provider, e.g. featherless-ai. Use only with hf_text/hf_chat.",
-    )
+    parser.add_argument("--request_timeout", type=float, default=120.0, help="vllm: seconds per request.")
+    parser.add_argument("--top_logprobs", type=int, default=20,
+                        help="vllm: number of next-token log-probabilities searched for yes / no.")
+    parser.add_argument("--base_url", type=str, default=default_base_url(),
+                        help="vllm: server URL. Default: $LLM_BASE_URL or http://localhost:8000/v1.")
+    parser.add_argument("--api_key_env", type=str, default="OPENAI_API_KEY",
+                        help="vllm: environment variable holding the API key (any value for a local server).")
+    parser.add_argument("--hf_token_env", type=str, default="HF_TOKEN",
+                        help="hf: environment variable holding a Hugging Face token, for gated models.")
 
     parser.add_argument("--task_type", type=str, default="text_to_code")
     parser.add_argument("--top_k_in", type=int, default=100)
     parser.add_argument("--top_k_out", type=int, default=100)
-    parser.add_argument("--batch_size", type=int, default=4)
+    parser.add_argument("--batch_size", type=int, default=4,
+                        help="hf: prompts per forward pass; vllm: parallel requests.")
     parser.add_argument("--max_queries", type=int, default=-1)
     parser.add_argument("--results_dir", type=str, default="results/reranking/llm_pointwise")
     parser.add_argument("--run_name", type=str, default=None)
@@ -561,12 +547,11 @@ def main() -> None:
     print(f"[llm_pointwise] llm_model={args.llm_model}", flush=True)
     print(f"[llm_pointwise] tokenizer_name={args.tokenizer_name}", flush=True)
     print(f"[llm_pointwise] llm_backend={args.llm_backend}", flush=True)
-    print(f"[llm_pointwise] hf_provider={args.hf_provider}", flush=True)
-    print(f"[llm_pointwise] ida_base_url={args.ida_base_url}", flush=True)
+    if args.llm_backend == "vllm":
+        print(f"[llm_pointwise] base_url={args.base_url}", flush=True)
     print(f"[llm_pointwise] top_k_in={args.top_k_in} top_k_out={args.top_k_out}", flush=True)
     print(f"[llm_pointwise] batch_size={args.batch_size}", flush=True)
     print(f"[llm_pointwise] max_input_tokens={args.max_input_tokens}", flush=True)
-    print(f"[llm_pointwise] max_new_tokens={args.max_new_tokens}", flush=True)
     print(f"[llm_pointwise] top_logprobs={args.top_logprobs}", flush=True)
 
     t0 = time.perf_counter()
@@ -612,13 +597,11 @@ def main() -> None:
         model_name=args.llm_model,
         tokenizer_name=args.tokenizer_name,
         max_input_tokens=args.max_input_tokens,
-        max_new_tokens=args.max_new_tokens,
         request_timeout=args.request_timeout,
-        ida_base_url=args.ida_base_url,
-        ida_api_key_env=args.ida_api_key_env,
+        base_url=args.base_url,
+        api_key_env=args.api_key_env,
         top_logprobs=args.top_logprobs,
         hf_token_env=args.hf_token_env,
-        hf_provider=args.hf_provider,
         cost_tracker=cost_tracker,
     )
     model_load_seconds = time.perf_counter() - t0

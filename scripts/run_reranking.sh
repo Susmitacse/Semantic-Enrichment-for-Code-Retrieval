@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # LLM pointwise reranking of the top-100 first-stage results.
-# Needs the first-stage runs from scripts/run_retrieval.sh and an
-# OpenAI-compatible vLLM endpoint serving the reranker (see README).
+# Needs the first-stage runs from scripts/run_retrieval.sh. The reranker runs
+# locally with Hugging Face transformers (LLM_BACKEND=hf, default) or on an
+# OpenAI-compatible server such as vLLM (LLM_BACKEND=vllm, see README).
 #
 #   bash scripts/run_reranking.sh
 #   DATASETS="apps" RETRIEVERS="jina-code" bash scripts/run_reranking.sh
@@ -15,10 +16,12 @@ cd "$(dirname "$0")/.."
 DATASETS=${DATASETS:-"apps synthetic-text2sql"}
 RETRIEVERS=${RETRIEVERS:-"e5-base bge-m3 jina-code coderankembed bm25"}
 RUNS_DIR=${RUNS_DIR:-runs}
-LLM_MODEL=${LLM_MODEL:-qwen-2.5-coder-7b-instruct}         # name served by the endpoint
-TOKENIZER=${TOKENIZER:-Qwen/Qwen2.5-Coder-7B-Instruct}      # used for the 8192-token budget
-LLM_BASE_URL=${LLM_BASE_URL:-http://api.llm.apps.os.dcs.gla.ac.uk/v1}
-CONCURRENCY=${CONCURRENCY:-100}                             # parallel requests
+LLM_BACKEND=${LLM_BACKEND:-hf}                              # hf | vllm
+LLM_MODEL=${LLM_MODEL:-Qwen/Qwen2.5-Coder-7B-Instruct}      # HF id, or the name the server serves
+TOKENIZER=${TOKENIZER:-$LLM_MODEL}                          # used for the 8192-token budget
+LLM_BASE_URL=${LLM_BASE_URL:-http://localhost:8000/v1}      # vllm only
+# BATCH: parallel requests (vllm) or prompts per forward pass (hf)
+if [ "$LLM_BACKEND" = vllm ]; then BATCH=${BATCH:-100}; else BATCH=${BATCH:-8}; fi
 
 # first stage -> retrieval mode it reads, and the reranker inputs run on it
 declare -A FS_MODE=([code]=code_only [metadata_code]=metadata_plus_code [metadata_tags_code]=metadata_plus_code_with_tags)
@@ -38,9 +41,9 @@ for ds in $DATASETS; do
       echo "=== $ds / $r / first stage $fs: ${FS_RERANK[$fs]} ==="
       python rerank.py --dataset "$ds" --metadata_path "$meta" --first_stage_results "$first" \
         --mode ${FS_RERANK[$fs]} \
-        --llm_backend ida --llm_model "$LLM_MODEL" --tokenizer_name "$TOKENIZER" \
-        --ida_base_url "$LLM_BASE_URL" \
-        --top_k_in 100 --top_k_out 100 --max_input_tokens 8192 --batch_size "$CONCURRENCY" \
+        --llm_backend "$LLM_BACKEND" --llm_model "$LLM_MODEL" --tokenizer_name "$TOKENIZER" \
+        --base_url "$LLM_BASE_URL" \
+        --top_k_in 100 --top_k_out 100 --max_input_tokens 8192 --batch_size "$BATCH" \
         --results_dir "$RUNS_DIR/reranking/$ds/$r/$fs"
     done
   done
