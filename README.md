@@ -3,7 +3,7 @@
 # Semantic Enrichment for Code Retrieval
 ### Bridging the Natural Language–Code Gap
 
-Code, prompts, LLM annotations and results for the ECIR 2027 paper
+Code, prompts, LLM annotations and results for the paper
 
 [Quick start](#quick-start) •
 [Reproduce the paper](#reproduce-the-paper) •
@@ -230,9 +230,8 @@ timing and index-size measurements. The analysis scripts read `runs/`; set
 ## 📖 Citation
 
 ```bibtex
-@inproceedings{semantic-enrichment-code-retrieval-2027,
-  title     = {Semantic Enrichment for Code Retrieval: Bridging Natural Language--Code Gap},
-  booktitle = {Advances in Information Retrieval: 49th European Conference on IR Research (ECIR 2027)},
-  year      = {2027}
+@misc{semantic-enrichment-code-retrieval,
+  title        = {Semantic Enrichment for Code Retrieval: Bridging Natural Language--Code Gap},
+  howpublished = {\url{https://github.com/Susmitacse/Semantic-Enrichment-for-Code-Retrieval}}
 }
 ```
